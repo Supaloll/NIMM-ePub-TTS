@@ -1076,8 +1076,13 @@ async def synthesize_kyutai(text: str, voice: str, rate: str = "+0%",
 #     NIMM Voix mesure x1,2 a x1,6, mais en envoyant QUATRE PHRASES PAR APPEL.
 #     Le prechargement du lecteur (2 phrases d'avance, 5 000 caracteres)
 #     encaisse le demarrage, pas un chapitre entier : attendre des blancs.
-#   - le « contexte glissant » de Kyutai (fin de la phrase precedente) n'a
-#     PAS d'equivalent ici : il est transmis puis ignore par le service.
+#   - le « contexte glissant » de Kyutai (fin de la phrase precedente) a son
+#     equivalent DEPUIS LE 26/10/2026 : le service lit « contexte + phrase » et
+#     ne livre que la phrase, coupee dans un silence (regle eprouvee sur 25
+#     phrases reelles ; au moindre doute il refait la phrase SANS contexte).
+#     Le contexte entre dans la cle du cache. Avant cette date, il etait
+#     transmis puis ignore -- c'est ce qui a fait entendre a Laurent des
+#     phrases « lues avec une intention differente ».
 
 QWEN_URL = os.environ.get("NIMM_QWEN_URL", "http://127.0.0.1:8086")
 # Delai large : une phrase se calcule en gros en DEUX FOIS sa duree de lecture
@@ -1101,21 +1106,29 @@ def _qwen_voix_id(voice: str) -> str:
     return voice.split(":", 1)[1] if ":" in voice else voice
 
 
-async def _demander_au_moteur_qwen(texte: str, identifiant_voix: str) -> bytes:
+async def _demander_au_moteur_qwen(texte: str, identifiant_voix: str,
+                                   contexte: str = "") -> bytes:
     """Envoie une phrase au service Qwen3-TTS et renvoie le WAV brut.
 
-    Le service tourne a cote (`qwen_tts_service/`, Python 3.12 + PyTorch,
-    port 8086). Il relance lui-meme une phrase revenue vide : ici, on ne voit
-    qu'un WAV, ou une erreur claire.
+    Le service tourne a cote (`qwentts_service/`, port 8086). Il relance
+    lui-meme une phrase revenue vide : ici, on ne voit qu'un WAV, ou une erreur
+    claire.
+
+    `contexte` (26/10/2026) : la FIN DE LA PHRASE PRECEDENTE (3 mots, choisis
+    par la page). Le service lit « contexte + phrase » et ne renvoie que la
+    phrase, coupee dans un silence -- meme principe que Kyutai, avec la regle de
+    coupe eprouvee le 26/10 sur 25 phrases reelles. Facultatif : vide, le
+    service fait exactement ce qu'il faisait avant.
     """
     import httpx
 
+    corps = {"texte": texte, "voix": identifiant_voix}
+    if contexte:
+        corps["contexte"] = contexte
+
     try:
         async with httpx.AsyncClient(timeout=QWEN_DELAI_S) as client:
-            reponse = await client.post(
-                QWEN_URL + "/tts",
-                json={"texte": texte, "voix": identifiant_voix},
-            )
+            reponse = await client.post(QWEN_URL + "/tts", json=corps)
     except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout,
             httpx.RemoteProtocolError, httpx.WriteError) as erreur:
         raise QwenIndisponible(
@@ -1140,10 +1153,22 @@ async def _demander_au_moteur_qwen(texte: str, identifiant_voix: str) -> bytes:
 
 
 async def synthesize_qwen(text: str, voice: str, rate: str = "+0%",
-                          pitch: str = "+0Hz", vocabulaire=None) -> bytes:
+                          pitch: str = "+0Hz", contexte: str = "",
+                          vocabulaire=None) -> bytes:
     """
     Synthese Qwen3-TTS pour une phrase. Le moteur tourne dans son propre
     service (Python 3.12 + PyTorch), appele ici en HTTP local.
+
+    `contexte` (facultatif, 26/10/2026) : la FIN DE LA PHRASE PRECEDENTE (3 mots).
+    Le moteur lit « contexte + phrase » et ne livre que la phrase : elle demarre
+    « en cours de lecture » au lieu de repartir a froid. C'est la meme idee que
+    pour Kyutai (17/09/2026), avec une difference importante -- ici le service
+    ne REEMET PAS le contexte, il le coupe dans un silence (regle eprouvee le
+    26/10/2026 sur 25 phrases reelles ; si la coupe n'est pas sure, il refait la
+    phrase sans contexte).
+
+    Il ENTRE DANS LA CLE DE CACHE : la meme phrase apres un autre contexte est
+    un autre audio.
 
     Vitesse : aucun reglage natif -> post-traitement ffmpeg (atempo).
     Hauteur : aucun reglage natif -> post-traitement _apply_pitch_shift
@@ -1179,12 +1204,17 @@ async def synthesize_qwen(text: str, voice: str, rate: str = "+0%",
     debut_total = time.perf_counter() if suivi else 0.0
 
     if not suivi:
-        cached = _tts_cache.get_audio(text, voice, rate, pitch, "wav")
+        # Le CONTEXTE fait partie de la cle (26/10/2026) : la meme phrase apres
+        # un autre contexte est un AUTRE audio. Vide, la cle est exactement
+        # celle d'avant (aucun cache perdu).
+        cached = _tts_cache.get_audio(text, voice, rate, pitch, "wav",
+                                     contexte)
         if cached is not None:
             return cached
 
     debut_moteur = time.perf_counter() if suivi else 0.0
-    wav_bytes = await _demander_au_moteur_qwen(text, _qwen_voix_id(voice))
+    wav_bytes = await _demander_au_moteur_qwen(text, _qwen_voix_id(voice),
+                                              contexte)
     secondes_moteur = (time.perf_counter() - debut_moteur) if suivi else 0.0
     if not wav_bytes:
         return b""
@@ -1229,7 +1259,8 @@ async def synthesize_qwen(text: str, voice: str, rate: str = "+0%",
                                secondes_moteur,
                                time.perf_counter() - debut_total)
     else:
-        _tts_cache.put_audio(text, voice, rate, pitch, "wav", wav_bytes)
+        _tts_cache.put_audio(text, voice, rate, pitch, "wav", wav_bytes,
+                             contexte)
     return wav_bytes
 
 
@@ -2014,6 +2045,42 @@ QWEN_VOICES += [
      "region": "\U0001F1EB\U0001F1F7 France (Qwen)",
      "gender": genre, "stars": etoiles}
     for identifiant, prenom, genre, etoiles in _VOIX_23_10_2026
+]
+
+
+# ---------------------------------------------------------------------------
+# VOIX DU 24/10/2026 (session 148) : Chirac, Hollande, Macron, Sarko et Valery,
+# cinq prises de parole publiques deposees par Laurent dans "Voix a faires".
+# Une seule avait du souffle (Valery, marge voix/fond 27,6 dB) : DeepFilterNet
+# pour elle seule, egalisation vers le profil MEDIAN de la garde-robe pour les
+# cinq. References 5/5 au controle, clones verifies par Whisper (41/41 pour
+# trois, 40/41 pour Chirac et Hollande). Verdict de Laurent : "5/5, a garder :
+# oui" pour les cinq, puis son accord explicite pour l'entree dans le lecteur.
+#
+# PRIVEES : personnes reelles (prises de parole publiques), sources non libres
+# (provenance exacte non communiquee), usage strictement prive (decision du
+# 22/10/2026). Textes dans `references_privees.csv` (hors depot), JAMAIS dans
+# le public : un texte committe reste dans l'historique, meme retire apres.
+#
+# IDENTIFIANT = nom du fichier sans `_reference` ; rien de change, Laurent a
+# demande que le nom de fichier soit le nom de la voix chez lui. "Valery" sans
+# accent suit la convention des fichiers (comme Verges) ; le PRENOM affiche
+# garde l'orthographe de la personne. GENRE "M" (un "H" rend la voix
+# invisible, erreur du 17/10). 0 ETOILE : hors casting automatique,
+# choisissable a la main. DRAPEAU francais et rien d'autre.
+_VOIX_24_10_2026 = (
+    # (identifiant, prenom, genre, etoiles)
+    ("Chirac",   "Chirac",   "M", 0),
+    ("Hollande", "Hollande", "M", 0),
+    ("Macron",   "Macron",   "M", 0),
+    ("Sarko",    "Sarko",    "M", 0),
+    ("Valery",   "Valéry",   "M", 0),
+)
+QWEN_VOICES += [
+    {"id": "qwen:" + identifiant, "name": prenom,
+     "region": "\U0001F1EB\U0001F1F7 France (Qwen)",
+     "gender": genre, "stars": etoiles}
+    for identifiant, prenom, genre, etoiles in _VOIX_24_10_2026
 ]
 
 

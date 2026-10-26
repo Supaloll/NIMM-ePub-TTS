@@ -82,6 +82,12 @@ TESTS_PY = [
     # verifie les trois comportements : phrase normale intacte, derive relancee,
     # derive rognee en dernier recours.
     "test_garde_fou_derive_qwentts.py",
+    # Ajoute le 25/10/2026 : la COUPE du banc de continuite. Laurent entend des
+    # ruptures entre les phrases (« une intention differente ») ; le banc coupe
+    # l'audio a deux endroits (un bloc de phrases, et « contexte + phrase »).
+    # Une coupe qui tombe mal mange un mot ou en laisse un : ce test verifie,
+    # sur un signal FABRIQUE, que la coupe tombe toujours DANS un silence.
+    "test_coupe_continuite.py",
     # La carte des POV (15/10/2026) : la regle ecrite une seule fois dans
     # `modules/pov.py`, et la decision de l'audit -- la carte ne dit que QUI
     # raconte, la voix se relit dans le casting (sinon elle serait figee).

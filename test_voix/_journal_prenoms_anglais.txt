@@ -1,0 +1,85 @@
+======================================================================
+  LES PRENOMS ANGLAIS DE 22/11/63 -- banc d ecoute
+======================================================================
+  moteur   : qwentts.cpp (0.6B base Q8_0)
+  appareil : carte graphique -- variante Q8_0
+  dossier  : ecoute_prenoms_22_11_63_20261016-1703
+
+  [ 1/12] Jake Epping
+      1_CIBLE_anglaise 01_jake_epping__1_CIBLE_anglaise.wav   1.13 s
+      2_AUJOURD_HUI    01_jake_epping__2_AUJOURD_HUI.wav   2.16 s
+      3_B1             01_jake_epping__3_B1.wav           2.57 s
+      4_B2             01_jake_epping__4_B2.wav           2.94 s
+      5_B3             01_jake_epping__5_B3.wav           3.12 s
+
+  [ 2/12] Al Templeton
+      1_CIBLE_anglaise 02_al_templeton__1_CIBLE_anglaise.wav   1.31 s
+      2_AUJOURD_HUI    02_al_templeton__2_AUJOURD_HUI.wav   2.81 s
+      3_B1             02_al_templeton__3_B1.wav          2.54 s
+      4_B2             02_al_templeton__4_B2.wav          3.04 s
+
+  [ 3/12] Deke Simmons
+      1_CIBLE_anglaise 03_deke_simmons__1_CIBLE_anglaise.wav   1.30 s
+      2_AUJOURD_HUI    03_deke_simmons__2_AUJOURD_HUI.wav   2.08 s
+      3_B1             03_deke_simmons__3_B1.wav          2.40 s
+      4_B2             03_deke_simmons__4_B2.wav          2.40 s
+
+  [ 4/12] Harry Dunning
+      1_CIBLE_anglaise 04_harry_dunning__1_CIBLE_anglaise.wav   1.17 s
+      2_AUJOURD_HUI    04_harry_dunning__2_AUJOURD_HUI.wav   3.20 s
+      3_B1             04_harry_dunning__3_B1.wav         2.97 s
+      4_B2             04_harry_dunning__4_B2.wav         3.52 s
+
+  [ 5/12] Mimi Corcoran
+      1_CIBLE_anglaise 05_mimi_corcoran__1_CIBLE_anglaise.wav   1.44 s
+      2_AUJOURD_HUI    05_mimi_corcoran__2_AUJOURD_HUI.wav   2.75 s
+      3_B1             05_mimi_corcoran__3_B1.wav         3.20 s
+      4_B2             05_mimi_corcoran__4_B2.wav         2.74 s
+
+  [ 6/12] Bill Turcotte
+      1_CIBLE_anglaise 06_bill_turcotte__1_CIBLE_anglaise.wav   1.25 s
+      2_AUJOURD_HUI    06_bill_turcotte__2_AUJOURD_HUI.wav   2.72 s
+      3_B1             06_bill_turcotte__3_B1.wav         2.16 s
+      4_B2             06_bill_turcotte__4_B2.wav         2.55 s
+
+  [ 7/12] Ellen Dockerty
+      1_CIBLE_anglaise 07_ellen_dockerty__1_CIBLE_anglaise.wav   1.32 s
+      2_AUJOURD_HUI    07_ellen_dockerty__2_AUJOURD_HUI.wav   2.56 s
+      3_B1             07_ellen_dockerty__3_B1.wav        2.48 s
+      4_B2             07_ellen_dockerty__4_B2.wav        2.96 s
+
+  [ 8/12] Mike Coslaw
+      1_CIBLE_anglaise 08_mike_coslaw__1_CIBLE_anglaise.wav   1.28 s
+      2_AUJOURD_HUI    08_mike_coslaw__2_AUJOURD_HUI.wav   2.40 s
+      3_B1             08_mike_coslaw__3_B1.wav           2.56 s
+      4_B2             08_mike_coslaw__4_B2.wav           2.08 s
+
+  [ 9/12] Marguerite Oswald
+      1_CIBLE_anglaise 09_marguerite_oswald__1_CIBLE_anglaise.wav   1.59 s
+      2_AUJOURD_HUI    09_marguerite_oswald__2_AUJOURD_HUI.wav   2.48 s
+      3_B1             09_marguerite_oswald__3_B1.wav     3.44 s
+      4_B2             09_marguerite_oswald__4_B2.wav     2.64 s
+
+  [10/12] Beverly Marsh
+      1_CIBLE_anglaise 10_beverly_marsh__1_CIBLE_anglaise.wav   1.34 s
+      2_AUJOURD_HUI    10_beverly_marsh__2_AUJOURD_HUI.wav   2.64 s
+      3_B1             10_beverly_marsh__3_B1.wav         2.88 s
+      4_B2             10_beverly_marsh__4_B2.wav         2.56 s
+
+  [11/12] Freddy Quinlan
+      1_CIBLE_anglaise 11_freddy_quinlan__1_CIBLE_anglaise.wav   1.25 s
+      2_AUJOURD_HUI    11_freddy_quinlan__2_AUJOURD_HUI.wav   2.24 s
+      3_B1             11_freddy_quinlan__3_B1.wav        2.45 s
+      4_B2             11_freddy_quinlan__4_B2.wav        2.73 s
+
+  [12/12] Jacqueline Kennedy
+      1_CIBLE_anglaise 12_jacqueline_kennedy__1_CIBLE_anglaise.wav   1.41 s
+      2_AUJOURD_HUI    12_jacqueline_kennedy__2_AUJOURD_HUI.wav   2.24 s
+      3_B1             12_jacqueline_kennedy__3_B1.wav    2.40 s
+      4_B2             12_jacqueline_kennedy__4_B2.wav    2.96 s
+
+======================================================================
+  C EST PRET : 12 noms, 49 fichiers audio
+  G:\NIMM ePub\test_voix\ecoute_prenoms_22_11_63_20261016-1703
+  Ouvre d abord  LISEZ-MOI.txt  : c est la table des graphies.
+======================================================================

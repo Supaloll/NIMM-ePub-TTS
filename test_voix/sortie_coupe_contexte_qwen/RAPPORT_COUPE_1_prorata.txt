@@ -1,0 +1,186 @@
+LA COUPE « CONTEXTE + PHRASE » SUR UN VRAI CHAPITRE
+==============================================================================
+
+Fait le 26/10/2026 a 00:53
+Moteur : qwentts.cpp (0.6B base Q8_0) -- carte graphique
+Voix   : 1770_1028_000036-0002
+Source : livre 28, chapitre 20
+Regle  : silence franc >= 0.25 s, coupe 0.06 s avant son debut,
+         recherche a +/- 45 % de la duree attendue
+
+------------------------------------------------------------------------------
+BILAN
+------------------------------------------------------------------------------
+
+  phrases mesurees         : 25
+  coupes trouvees          : 24
+  REPLIS (aucun silence)   : 1 n°32
+  largeur du silence       : mediane 0.49 s (de 0.26 a 1.02)
+  ecart a l estimation     : mediane 0.42 s (de -0.77 a 1.61)
+  duree gardee / seule     : mediane 0.953 (de 0.610 a 1.611)
+  Whisper, debut intact    : 12 / 24
+  Whisper, mots manques    : 12 n°09, n°11, n°12, n°13, n°14, n°21, n°23, n°24, n°27, n°28, n°29, n°30
+  Whisper, RESIDU contexte : 4 n°10, n°12, n°24, n°28
+  calcul total             : 67.4 s pour 106.9 s gardees
+
+------------------------------------------------------------------------------
+PHRASE PAR PHRASE (les parties gardees sont dans gardees/)
+------------------------------------------------------------------------------
+
+  n°03  silence 0.50 s | coupe a 2.28 s (attendue 1.03) | gardee 5.80 s contre 6.08 s seule (-5 %)
+        contexte : ...Sadie à Reno.
+        phrase   : « J’ai aussi le numéro de téléphone de la pension de famille où elle séjourne, me signala Ellen.
+        whisper  : debut 6/6
+        entendu  : J'ai aussi le numéro de téléphone de la pension de famille où elle s'est jaune. Me signa là, Ellen.
+
+  n°04  silence 0.32 s | coupe a 1.86 s (attendue 1.48) | gardee 1.26 s contre 1.12 s seule (+12 %)
+        contexte : ...me signala Ellen.
+        phrase   : Si vous le voulez. »
+        whisper  : debut 2/2
+        entendu  : Si vous le voulez.
+
+  n°06  silence 0.42 s | coupe a 1.76 s (attendue 1.37) | gardee 2.40 s contre 3.52 s seule (-32 %)
+        contexte : ...tentation et l’appeler.
+        phrase   : Quelque chose me disait que ce serait une erreur.
+        whisper  : debut 5/5
+        entendu  : Quelque chose me disait que ce serait une erreur.
+
+  n°07  silence 0.56 s | coupe a 1.82 s (attendue 1.52) | gardee 2.90 s contre 3.04 s seule (-5 %)
+        contexte : ...serait une erreur.
+        phrase   : « Juste son adresse, ça ira très bien. »
+        whisper  : debut 4/4
+        entendu  : Juste son adresse, ça ira très bien.
+
+  n°09  silence 0.48 s | coupe a 2.00 s (attendue 1.56) | gardee 2.88 s contre 3.04 s seule (-5 %)
+        contexte : ...comment m’en dépêtrer.
+        phrase   : Cette saloperie de balai était encore entre nous.
+        whisper  : debut 4/6 | MANQUE saloperie, balai
+        entendu  : Cette salle de prix de balais était encore entre nous.
+
+  n°10  silence 0.38 s | coupe a 0.32 s (attendue 1.03) | gardee 5.84 s contre 4.88 s seule (+20 %)
+        contexte : ...encore entre nous.
+        phrase   : Et si elle avait rencontré un papa gâteau plein aux as là-bas et m’avait coulé corps et biens ?
+        whisper  : debut 6/6 | RESIDU encore, entre, nous
+        entendu  : encore entre nous. Et si elle avait rencontré un papa gâteau, plein aux alabas et m'avait coulé corps et bien.
+
+  n°11  silence 0.52 s | coupe a 1.20 s (attendue 0.68) | gardee 1.76 s contre 1.84 s seule (-4 %)
+        contexte : ...et biens ?
+        phrase   : Est-ce que c’était pas envisageable ?
+        whisper  : debut 0/2 | MANQUE c'était, envisageable
+        entendu  : est-ce que ce n'était pas envisagable ?
+
+  n°12  silence 1.02 s | coupe a 0.96 s (attendue 1.11) | gardee 9.60 s contre 7.84 s seule (+22 %)
+        contexte : ...pas envisageable ?
+        phrase   : Elle saurait assurément comment lui faire passer un bon moment entre les draps, elle avait appris vite et elle était aussi agile au lit que sur la piste de danse.
+        whisper  : debut 5/6 | MANQUE saurait | RESIDU envisageable
+        entendu  : pas envisageable, elle serait assurément comment lui faire passer un bon moment au ledra. Elle avait appris vite et elle était aussi agile au lit que sur la piste de danse.
+
+  n°13  silence 0.36 s | coupe a 1.54 s (attendue 0.88) | gardee 7.90 s contre 9.84 s seule (-20 %)
+        contexte : ...piste de danse.
+        phrase   : Ça, c’était encore ma jalousie maladive, et j’ai bouclé ma lettre en vitesse, sachant que j’avais probablement pris des accents plaintifs, et m’en foutant.
+        whisper  : debut 4/6 | MANQUE j'ai, bouclé
+        entendu  : Ça, c'était encore ma jalousie maladive et j'y bouclait mal être en vitesse, sachant que j'avais probablement pris des accents plaintifs et mon foutant.
+
+  n°14  silence 0.46 s | coupe a 1.74 s (attendue 1.15) | gardee 4.74 s contre 4.88 s seule (-3 %)
+        contexte : ...et m’en foutant.
+        phrase   : Mieux valait ça et dire quelque chose d’honnête que le ton artificiel du début.
+        whisper  : debut 4/6 | MANQUE valait, d'honnête
+        entendu  : mieux valer ça et dire quelque chose donnette que le temps artificiel du début.
+
+  n°16  silence 0.72 s | coupe a 2.16 s (attendue 1.20) | gardee 2.56 s contre 3.76 s seule (-32 %)
+        contexte : ...choses en suspens.
+        phrase   : Je ne sais pas comment m’y prendre pour corriger le tir.
+        whisper  : debut 5/5
+        entendu  : Je ne sais pas comment m'y prendre pour corriger le tir.
+
+  n°17  silence 0.66 s | coupe a 2.30 s (attendue 1.32) | gardee 6.18 s contre 5.68 s seule (+9 %)
+        contexte : ...corriger le tir.
+        phrase   : J’ai un travail à accomplir et il ne sera pas achevé, au mieux, avant le printemps prochain.
+        whisper  : debut 6/6
+        entendu  : J'ai un travail à accomplir et il ne sera pas achevé au mieux avant le printemps prochain.
+
+  n°18  silence 0.58 s | coupe a 2.28 s (attendue 1.93) | gardee 1.24 s contre 1.12 s seule (+11 %)
+        contexte : ...le printemps prochain.
+        phrase   : Peut-être même pas.
+        whisper  : debut 3/3
+        entendu  : Peut-être même pas.
+
+  n°19  silence 0.44 s | coupe a 1.72 s (attendue 1.60) | gardee 1.72 s contre 2.80 s seule (-39 %)
+        contexte : ...Peut-être même pas.
+        phrase   : Cependant, je l’espère.
+        whisper  : debut 2/2
+        entendu  : Cependant, je l'espère.
+
+  n°20  silence 0.38 s | coupe a 2.42 s (attendue 1.74) | gardee 1.50 s contre 2.16 s seule (-31 %)
+        contexte : ...Cependant, je l’espère.
+        phrase   : Je t’en prie, ne m’oublie pas.
+        whisper  : debut 3/3
+        entendu  : Je t'en prie, ne m'oublie pas.
+
+  n°21  silence 0.58 s | coupe a 1.58 s (attendue 1.40) | gardee 1.22 s contre 2.00 s seule (-39 %)
+        contexte : ...ne m’oublie pas.
+        phrase   : Je t’aime, Sadie.
+        whisper  : debut 1/2 | MANQUE sadie
+        entendu  : Je t'aime, sa dis.
+
+  n°23  silence 0.48 s | coupe a 2.36 s (attendue 1.69) | gardee 4.44 s contre 6.48 s seule (-31 %)
+        contexte : ...pauvres tentatives d’honnêteté.
+        phrase   : Au-dessous, j’ai ajouté Juste au cas où tu voudrais m’appeler et mon nouveau numéro de téléphone.
+        whisper  : debut 5/6 | MANQUE dessous
+        entendu  : Au-dessus, j'ai ajouté juste au cas où tu voudrais m'appeler et mon nouveau numéro de téléphone.
+
+  n°24  silence 0.54 s | coupe a 0.48 s (attendue 1.25) | gardee 8.00 s contre 7.28 s seule (+10 %)
+        contexte : ...numéro de téléphone.
+        phrase   : Puis j’ai filé à la bibliothèque Benbrook et glissé mon enveloppe cachetée dans la grande boîte à lettres bleue en façade.
+        whisper  : debut 5/6 | MANQUE benbrook | RESIDU numéro, téléphone
+        entendu  : Numéro de téléphone. Puis j'ai filé à la bibliothèque Benbrooke et glissé mon enveloppe cacheté dans la grande boîte à l'être bleue en façade.
+
+  n°25  silence 0.58 s | coupe a 0.52 s (attendue 1.05) | gardee 3.48 s contre 2.16 s seule (+61 %)
+        contexte : ...bleue en façade.
+        phrase   : Pour le moment, je ne pouvais guère faire mieux.
+        whisper  : debut 6/6
+        entendu  : bleu en facade. Pour le moment, je ne pouvais guère faire mieux.
+
+  n°27  silence 0.26 s | coupe a 3.14 s (attendue 1.53) | gardee 6.30 s contre 6.96 s seule (-9 %)
+        contexte : ...divers sites Internet.
+        phrase   : Sur l’une, on voyait George de Mohrenschildt, vêtu d’un costume gris de banquier avec pochette blanche sur la poitrine.
+        whisper  : debut 2/6 | MANQUE l'une, mohrenschildt, vêtu, d'un
+        entendu  : On voyait George de Moronschilt, vétude un costume gris de banquier avec pochette blanche sur la poitrine.
+
+  n°28  silence 0.50 s | coupe a 0.44 s (attendue 1.01) | gardee 9.16 s contre 8.56 s seule (+7 %)
+        contexte : ...sur la poitrine.
+        phrase   : Ses cheveux étaient peignés en arrière, dégageant son front, et soigneusement séparés par une raie dans le style cadre de direction de l’époque.
+        whisper  : debut 3/6 | MANQUE peignés, dégageant, front | RESIDU poitrine
+        entendu  : Sur la poitrine, ses cheveux étaient pénis en arrière, dégagant son fron, et soigneusement séparé par une ré, dans le style cadre de direction de l'époque.
+
+  n°29  silence 0.34 s | coupe a 2.24 s (attendue 1.49) | gardee 7.68 s contre 8.24 s seule (-7 %)
+        contexte : ...direction de l’époque.
+        phrase   : Le sourire qui plissait ses lèvres un peu épaisses m’évoquait le lit de Bébé Ours : ni trop dur, ni trop mou, juste comme il faut.
+        whisper  : debut 3/6 | MANQUE épaisses, m'évoquait, bébé
+        entendu  : Le sourire qui plissait ses lèvres un peu épaisse mais vocé à le lit de B.B.O.R.S N'itre dure, n'itre au mou, juste comme il faut.
+
+  n°30  silence 0.64 s | coupe a 1.40 s (attendue 0.83) | gardee 7.16 s contre 7.52 s seule (-5 %)
+        contexte : ...comme il faut.
+        phrase   : Aucun indice de l’authentique cinglé que j’allais bientôt voir se dépoitrailler sur le porche du deux mille sept cent trois Mercedes Street.
+        whisper  : debut 4/6 | MANQUE indice, cinglé
+        entendu  : Aucun indiste l'authentique singlet que j'allais bientôt voir se dépoitrailler sur le porge du 2703 Mercedes Street.
+
+  n°31  silence 0.48 s | coupe a 1.92 s (attendue 1.67) | gardee 1.20 s contre 1.76 s seule (-32 %)
+        contexte : ...trois Mercedes Street.
+        phrase   : Ou peut-être que si.
+        whisper  : debut 2/2
+        entendu  : ou peut-être que si.
+
+  n°32  REPLI (aucun silence franc dans l enveloppe)
+        phrase : Quelque chose dans ses yeux sombres.
+
+------------------------------------------------------------------------------
+A SAVOIR
+------------------------------------------------------------------------------
+
+  - un REPLI n'est pas un echec : en production, on referait la phrase
+    SANS contexte (le comportement d'aujourd'hui). Ce qui compte est
+    le NOMBRE de replis.
+  - Whisper se trompe parfois sur un mot rare : un mot manque seul
+    n'est pas une preuve. Deux mots manques, ou un residu de contexte,
+    se verifient a l'oreille (les fichiers sont la pour ca).

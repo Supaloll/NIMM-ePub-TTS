@@ -1,0 +1,36 @@
+======================================================================
+  LES PRENOMS ANGLAIS DE 22/11/63 -- banc d ecoute
+======================================================================
+  moteur   : qwentts.cpp (0.6B base Q8_0)
+  appareil : carte graphique -- variante Q8_0
+  dossier  : ecoute_prenoms_22_11_63_lot2_20261016-1719
+
+  [ 1/4] Deke -- le prenom
+      1_CIBLE_anglaise 01_deke_le_prenom__1_CIBLE_anglaise.wav   1.30 s
+      2_AUJOURD_HUI    01_deke_le_prenom__2_AUJOURD_HUI.wav   2.08 s
+      3_B1             01_deke_le_prenom__3_B1.wav        2.24 s
+
+  [ 2/4] Deke -- le nom
+      1_CIBLE_anglaise 02_deke_le_nom__1_CIBLE_anglaise.wav   1.30 s
+      2_AUJOURD_HUI    02_deke_le_nom__2_AUJOURD_HUI.wav   2.08 s
+      3_B1             02_deke_le_nom__3_B1.wav           2.40 s
+      4_B2             02_deke_le_nom__4_B2.wav           2.24 s
+
+  [ 3/4] Dunning -- la voyelle
+      1_CIBLE_anglaise 03_dunning_la_voyelle__1_CIBLE_anglaise.wav   1.17 s
+      2_AUJOURD_HUI    03_dunning_la_voyelle__2_AUJOURD_HUI.wav   3.20 s
+      3_B1             03_dunning_la_voyelle__3_B1.wav    3.68 s
+      4_B2             03_dunning_la_voyelle__4_B2.wav    3.04 s
+      5_B3             03_dunning_la_voyelle__5_B3.wav    3.49 s
+
+  [ 4/4] Dunning -- la fin du mot
+      1_CIBLE_anglaise 04_dunning_la_fin_du_mot__1_CIBLE_anglaise.wav   1.17 s
+      2_AUJOURD_HUI    04_dunning_la_fin_du_mot__2_AUJOURD_HUI.wav   3.20 s
+      3_B1             04_dunning_la_fin_du_mot__3_B1.wav   3.36 s
+      4_B2             04_dunning_la_fin_du_mot__4_B2.wav   3.20 s
+
+======================================================================
+  C EST PRET, LOT 2 : 4 cas, 16 fichiers audio
+  G:\NIMM ePub\test_voix\ecoute_prenoms_22_11_63_lot2_20261016-1719
+  Ouvre d abord  LISEZ-MOI.txt  : c est la table des graphies.
+======================================================================

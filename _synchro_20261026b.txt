@@ -1,0 +1,14 @@
+============================================================
+COPIE POUR CLAUDE -- SYNCHRO REELLE
+============================================================
+liste    : copie_pour_Claude_liste.txt
+sortie   : G:\NIMM ePub\copie_pour_Claude
+prefixe  : EPUB
+a copier : 64 fichier(s), 2740975 o (~2676 Ko)
+disparus : 0
+interdits: 0
+trop gros: 0
+
+SYNCHRO FAITE : 64 fichier(s), 2740975 o (~2676 Ko)
+dossier : G:\NIMM ePub\copie_pour_Claude
+a lire d'abord : EPUB__ETAT_DU_JOUR.md

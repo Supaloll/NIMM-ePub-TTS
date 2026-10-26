@@ -1,0 +1,1082 @@
+==============================================================================
+ LA CARTE DES POV - NIMM ePub -- qui raconte chaque chapitre ?
+ (lecture seule : rien n'est modifie, ni la base, ni le lecteur)
+==============================================================================
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.00.Le.Chevalier.Errant.L.Épée.Lige.epub
+ LIVRE   : Le Chevalier Errant - L'Épée Lige
+ NARRATEUR DU LIVRE (menu du bas) : qwen:928_486_000075-0001
+ 5 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | Chapitre 4                   | --     | --                 | narrateur du livre
+    4 | Chapitre 5                   | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+     aucun
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     aucun
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     5 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : Les pluies de printemps avaient amolli le sol,
+     chapitre 2 : titre « Chapitre 3 »  debut : « J’ai vu un chevalier perdre le contrôle de s
+     chapitre 3 : titre « Chapitre 4 »  debut : Au carrefour, deux cadavres d’hommes étaient e
+     chapitre 4 : titre « Chapitre 5 »  debut : « Ne buvez pas le vin, messer », lui chuchota 
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.01.Le.Trone.De.Fer.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 38 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | PRÉLUDE                      | --     | --                 | narrateur du livre
+    3 | BRAN                         | titre  | BRAN               | (casting inconnu)
+    4 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+    5 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+    6 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+    7 | JON                          | titre  | JON                | (casting inconnu)
+    8 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+    9 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   10 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   11 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   12 | JON                          | titre  | JON                | (casting inconnu)
+   13 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   14 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   15 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   16 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   17 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   18 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   19 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   20 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   21 | JON                          | titre  | JON                | (casting inconnu)
+   22 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   23 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   24 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   25 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   26 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   27 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   28 | JON                          | titre  | JON                | (casting inconnu)
+   29 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   30 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   31 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   32 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   33 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   34 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   35 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   36 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   37 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      9 chapitres : EDDARD                   -> casting inconnu
+        chapitres 6, 14, 18, 22, 27, 29, 32, 35, 37
+      6 chapitres : CATELYN                  -> casting inconnu
+        chapitres 4, 8, 16, 20, 30, 36
+      4 chapitres : BRAN                     -> casting inconnu
+        chapitres 3, 10, 19, 26
+      4 chapitres : JON                      -> casting inconnu
+        chapitres 7, 12, 21, 28
+      4 chapitres : TYRION                   -> casting inconnu
+        chapitres 11, 15, 23, 33
+      3 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 5, 13, 25
+      3 chapitres : ARYA                     -> casting inconnu
+        chapitres 9, 24, 34
+      2 chapitres : SANSA                    -> casting inconnu
+        chapitres 17, 31
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     aucun
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     3 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 2 : titre « PRÉLUDE »  debut : PRÉLUDE
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.02.Le.Donjon.Rouge.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 39 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+    3 | BRAN                         | titre  | BRAN               | (casting inconnu)
+    4 | TYRION                       | titre  | TYRION             | (casting inconnu)
+    5 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+    6 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+    7 | JON                          | titre  | JON                | (casting inconnu)
+    8 | TYRION                       | titre  | TYRION             | (casting inconnu)
+    9 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   10 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   11 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   12 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   13 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   14 | JON                          | titre  | JON                | (casting inconnu)
+   15 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   16 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   17 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   18 | JON                          | titre  | JON                | (casting inconnu)
+   19 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   20 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   21 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   22 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   23 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   24 | EDDARD                       | titre  | EDDARD             | (casting inconnu)
+   25 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   26 | JON                          | titre  | JON                | (casting inconnu)
+   27 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   28 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   29 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   30 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   31 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   32 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   33 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   34 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   35 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   36 | JON                          | titre  | JON                | (casting inconnu)
+   37 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   38 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      7 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 2, 12, 20, 27, 30, 34, 38
+      6 chapitres : EDDARD                   -> casting inconnu
+        chapitres 5, 9, 11, 13, 15, 24
+      5 chapitres : TYRION                   -> casting inconnu
+        chapitres 4, 8, 22, 28, 35
+      5 chapitres : CATELYN                  -> casting inconnu
+        chapitres 6, 21, 25, 29, 37
+      5 chapitres : JON                      -> casting inconnu
+        chapitres 7, 14, 18, 26, 36
+      4 chapitres : SANSA                    -> casting inconnu
+        chapitres 10, 17, 23, 33
+      3 chapitres : BRAN                     -> casting inconnu
+        chapitres 3, 19, 32
+      2 chapitres : ARYA                     -> casting inconnu
+        chapitres 16, 31
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     aucun
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     2 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : PRINCIPAUX PERSONNAGES
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.03.La.Bataille.Des.Rois.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 25 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | PRÉLUDE                      | --     | --                 | narrateur du livre
+    4 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    5 | SANSA                        | titre  | SANSA              | (casting inconnu)
+    6 | TYRION                       | titre  | TYRION             | (casting inconnu)
+    7 | BRAN                         | titre  | BRAN               | (casting inconnu)
+    8 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    9 | JON                          | titre  | JON                | (casting inconnu)
+   10 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   11 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   12 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   13 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+   14 | THEON                        | titre  | THEON              | (casting inconnu)
+   15 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   16 | JON                          | titre  | JON                | (casting inconnu)
+   17 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   18 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   19 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   20 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   21 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   22 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   23 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   24 | BRAN                         | titre  | BRAN               | (casting inconnu)
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      5 chapitres : ARYA                     -> casting inconnu
+        chapitres 4, 8, 12, 17, 22
+      5 chapitres : TYRION                   -> casting inconnu
+        chapitres 6, 11, 18, 20, 23
+      3 chapitres : BRAN                     -> casting inconnu
+        chapitres 7, 19, 24
+      2 chapitres : SANSA                    -> casting inconnu
+        chapitres 5, 21
+      2 chapitres : JON                      -> casting inconnu
+        chapitres 9, 16
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 10 : CATELYN              (source titre)  debut : CATELYN
+     chapitre 15 : DAENERYS             (source titre)  debut : DAENERYS
+     chapitre 13 : DAVOS                (source titre)  debut : DAVOS
+     chapitre 14 : THEON                (source titre)  debut : THEON
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     4 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : A John et Gail,
+     chapitre 2 : titre « Chapitre 3 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 3 : titre « PRÉLUDE »  debut : PRÉLUDE
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.04.L.Ombre.Maléfique.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 26 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+    4 | JON                          | titre  | JON                | (casting inconnu)
+    5 | THEON                        | titre  | THEON              | (casting inconnu)
+    6 | TYRION                       | titre  | TYRION             | (casting inconnu)
+    7 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    8 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+    9 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   10 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   11 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   12 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   13 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   14 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   15 | JON                          | titre  | JON                | (casting inconnu)
+   16 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   17 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   18 | THEON                        | titre  | THEON              | (casting inconnu)
+   19 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   20 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   21 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   22 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   23 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+   24 | JON                          | titre  | JON                | (casting inconnu)
+   25 | TYRION                       | titre  | TYRION             | (casting inconnu)
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      5 chapitres : TYRION                   -> casting inconnu
+        chapitres 6, 10, 17, 22, 25
+      4 chapitres : CATELYN                  -> casting inconnu
+        chapitres 3, 12, 14, 20
+      3 chapitres : JON                      -> casting inconnu
+        chapitres 4, 15, 24
+      3 chapitres : ARYA                     -> casting inconnu
+        chapitres 7, 11, 19
+      2 chapitres : THEON                    -> casting inconnu
+        chapitres 5, 18
+      2 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 8, 21
+      2 chapitres : BRAN                     -> casting inconnu
+        chapitres 9, 16
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 23 : DAVOS                (source titre)  debut : DAVOS
+     chapitre 13 : SANSA                (source titre)  debut : SANSA
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     3 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : A John et Gail,
+     chapitre 2 : titre « Chapitre 3 »  debut : PRINCIPAUX PERSONNAGES
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.05.L.Invincible.Forteresse.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 28 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+    4 | BRAN                         | titre  | BRAN               | (casting inconnu)
+    5 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    6 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+    7 | TYRION                       | titre  | TYRION             | (casting inconnu)
+    8 | THEON                        | titre  | THEON              | (casting inconnu)
+    9 | JON                          | titre  | JON                | (casting inconnu)
+   10 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   11 | JON                          | titre  | JON                | (casting inconnu)
+   12 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   13 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   14 | THEON                        | titre  | THEON              | (casting inconnu)
+   15 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   16 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+   17 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   18 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   19 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   20 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   21 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   22 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   23 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   24 | THEON                        | titre  | THEON              | (casting inconnu)
+   25 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   26 | JON                          | titre  | JON                | (casting inconnu)
+   27 | BRAN                         | titre  | BRAN               | (casting inconnu)
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      5 chapitres : TYRION                   -> casting inconnu
+        chapitres 7, 12, 17, 19, 25
+      5 chapitres : SANSA                    -> casting inconnu
+        chapitres 10, 15, 18, 20, 23
+      3 chapitres : THEON                    -> casting inconnu
+        chapitres 8, 14, 24
+      3 chapitres : JON                      -> casting inconnu
+        chapitres 9, 11, 26
+      2 chapitres : CATELYN                  -> casting inconnu
+        chapitres 3, 13
+      2 chapitres : BRAN                     -> casting inconnu
+        chapitres 4, 27
+      2 chapitres : ARYA                     -> casting inconnu
+        chapitres 5, 22
+      2 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 6, 21
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 16 : DAVOS                (source titre)  debut : DAVOS
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     3 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : A John et Gail,
+     chapitre 2 : titre « Chapitre 3 »  debut : PRINCIPAUX PERSONNAGES
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.06.Les.Brigands.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 25 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | PRÉLUDE                      | --     | --                 | narrateur du livre
+    4 | JAIME                        | titre  | JAIME              | (casting inconnu)
+    5 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+    6 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    7 | TYRION                       | titre  | TYRION             | (casting inconnu)
+    8 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+    9 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   10 | JON                          | titre  | JON                | (casting inconnu)
+   11 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   12 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   13 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+   14 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   15 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   16 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   17 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   18 | JON                          | titre  | JON                | (casting inconnu)
+   19 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   20 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   21 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   22 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   23 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   24 | Chapitre 25                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      3 chapitres : CATELYN                  -> casting inconnu
+        chapitres 5, 17, 23
+      3 chapitres : ARYA                     -> casting inconnu
+        chapitres 6, 16, 20
+      3 chapitres : TYRION                   -> casting inconnu
+        chapitres 7, 15, 22
+      2 chapitres : JAIME                    -> casting inconnu
+        chapitres 4, 14
+      2 chapitres : DAVOS                    -> casting inconnu
+        chapitres 8, 13
+      2 chapitres : SANSA                    -> casting inconnu
+        chapitres 9, 19
+      2 chapitres : JON                      -> casting inconnu
+        chapitres 10, 18
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 12 : BRAN                 (source titre)  debut : BRAN
+     chapitre 11 : DAENERYS             (source titre)  debut : DAENERYS
+     chapitre 21 : SAMWELL              (source titre)  debut : SAMWELL
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     5 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 2 : titre « Chapitre 3 »  debut : NOTE SUR LA CHRONOLOGIE
+     chapitre 3 : titre « PRÉLUDE »  debut : PRÉLUDE
+     chapitre 24 : titre « Chapitre 25 »  debut : REMERCIEMENTS
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.07.L.Epée.De.Feu.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 24 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | JAIME                        | titre  | JAIME              | (casting inconnu)
+    4 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    5 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+    6 | BRAN                         | titre  | BRAN               | (casting inconnu)
+    7 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+    8 | JON                          | titre  | JON                | (casting inconnu)
+    9 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   10 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   11 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   12 | JON                          | titre  | JON                | (casting inconnu)
+   13 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   14 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   15 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   16 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   17 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   18 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+   19 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   20 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   21 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   22 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   23 | Chapitre 24                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      4 chapitres : ARYA                     -> casting inconnu
+        chapitres 4, 11, 16, 21
+      3 chapitres : JAIME                    -> casting inconnu
+        chapitres 3, 13, 19
+      2 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 5, 9
+      2 chapitres : BRAN                     -> casting inconnu
+        chapitres 6, 22
+      2 chapitres : DAVOS                    -> casting inconnu
+        chapitres 7, 18
+      2 chapitres : JON                      -> casting inconnu
+        chapitres 8, 12
+      2 chapitres : TYRION                   -> casting inconnu
+        chapitres 14, 20
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 17 : CATELYN              (source titre)  debut : CATELYN
+     chapitre 15 : SAMWELL              (source titre)  debut : SAMWELL
+     chapitre 10 : SANSA                (source titre)  debut : SANSA
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     4 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 2 : titre « Chapitre 3 »  debut : NOTE SUR LA CHRONOLOGIE
+     chapitre 23 : titre « Chapitre 24 »  debut : REMERCIEMENTS
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.08.Les.Noces.Pourpres.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 24 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | JON                          | titre  | JON                | (casting inconnu)
+    3 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+    4 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    5 | JAIME                        | titre  | JAIME              | (casting inconnu)
+    6 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+    7 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+    8 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    9 | JON                          | titre  | JON                | (casting inconnu)
+   10 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   11 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   12 | CATELYN                      | titre  | CATELYN            | (casting inconnu)
+   13 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   14 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   15 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+   16 | JON                          | titre  | JON                | (casting inconnu)
+   17 | BRAN                         | titre  | BRAN               | (casting inconnu)
+   18 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   19 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   20 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   21 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   22 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   23 | Chapitre 24                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      4 chapitres : ARYA                     -> casting inconnu
+        chapitres 4, 8, 11, 13
+      3 chapitres : JON                      -> casting inconnu
+        chapitres 2, 9, 16
+      3 chapitres : CATELYN                  -> casting inconnu
+        chapitres 6, 10, 12
+      3 chapitres : TYRION                   -> casting inconnu
+        chapitres 14, 19, 21
+      2 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 3, 18
+      2 chapitres : SANSA                    -> casting inconnu
+        chapitres 20, 22
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 17 : BRAN                 (source titre)  debut : BRAN
+     chapitre 15 : DAVOS                (source titre)  debut : DAVOS
+     chapitre 5 : JAIME                (source titre)  debut : JAIME
+     chapitre 7 : SAMWELL              (source titre)  debut : SAMWELL
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     3 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 23 : titre « Chapitre 24 »  debut : REMERCIEMENTS
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.09.La.Loi.Du.Régicide.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 23 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | JAIME                        | titre  | JAIME              | (casting inconnu)
+    3 | DAVOS                        | titre  | DAVOS              | (casting inconnu)
+    4 | JON                          | titre  | JON                | (casting inconnu)
+    5 | ARYA                         | titre  | ARYA               | (casting inconnu)
+    6 | TYRION                       | titre  | TYRION             | (casting inconnu)
+    7 | JAIME                        | titre  | JAIME              | (casting inconnu)
+    8 | SANSA                        | titre  | SANSA              | (casting inconnu)
+    9 | JON                          | titre  | JON                | (casting inconnu)
+   10 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   11 | DAENERYS                     | titre  | DAENERYS           | (casting inconnu)
+   12 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   13 | JON                          | titre  | JON                | (casting inconnu)
+   14 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   15 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   16 | JON                          | titre  | JON                | (casting inconnu)
+   17 | TYRION                       | titre  | TYRION             | (casting inconnu)
+   18 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   19 | JON                          | titre  | JON                | (casting inconnu)
+   20 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   21 | ÉPILOGUE                     | --     | --                 | narrateur du livre
+   22 | Chapitre 23                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      5 chapitres : JON                      -> casting inconnu
+        chapitres 4, 9, 13, 16, 19
+      3 chapitres : JAIME                    -> casting inconnu
+        chapitres 2, 7, 12
+      3 chapitres : TYRION                   -> casting inconnu
+        chapitres 6, 10, 17
+      2 chapitres : ARYA                     -> casting inconnu
+        chapitres 5, 14
+      2 chapitres : SANSA                    -> casting inconnu
+        chapitres 8, 20
+      2 chapitres : SAMWELL                  -> casting inconnu
+        chapitres 15, 18
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 11 : DAENERYS             (source titre)  debut : DAENERYS
+     chapitre 3 : DAVOS                (source titre)  debut : DAVOS
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     4 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 21 : titre « ÉPILOGUE »  debut : ÉPILOGUE
+     chapitre 22 : titre « Chapitre 23 »  debut : REMERCIEMENTS
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.10.Le.Chaos.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 21 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | RÉSUMÉ                       | --     | --                 | narrateur du livre
+    4 | PRÉLUDE                      | --     | --                 | narrateur du livre
+    5 | LE PROPHÈTE                  | titre  | LE PROPHETE        | (casting inconnu)
+    6 | LE CAPITAINE DES GARDES      | titre  | LE CAPITAINE DES GARDES | (casting inconnu)
+    7 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+    8 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+    9 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   10 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   11 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+   12 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   13 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+   14 | SANSA                        | titre  | SANSA              | (casting inconnu)
+   15 | LA FILLE DE LA SEICHE        | titre  | LA FILLE DE LA SEICHE | (casting inconnu)
+   16 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+   17 | LE CHEVALIER SOUILLÉ         | titre  | LE CHEVALIER SOUILLE | (casting inconnu)
+   18 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+   19 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   20 | Chapitre 21                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      3 chapitres : CERSEI                   -> casting inconnu
+        chapitres 7, 11, 16
+      3 chapitres : BRIENNE                  -> casting inconnu
+        chapitres 8, 13, 18
+      2 chapitres : SAMWELL                  -> casting inconnu
+        chapitres 9, 19
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 10 : ARYA                 (source titre)  debut : ARYA
+     chapitre 12 : JAIME                (source titre)  debut : JAIME
+     chapitre 15 : LA FILLE DE LA SEICHE (source titre)  debut : LA FILLE DE LA SEICHE
+     chapitre 6 : LE CAPITAINE DES GARDES (source titre)  debut : LE CAPITAINE DES GARDES
+     chapitre 17 : LE CHEVALIER SOUILLE (source titre)  debut : LE CHEVALIER SOUILLÉ
+     chapitre 5 : LE PROPHETE          (source titre)  debut : LE PROPHÈTE
+     chapitre 14 : SANSA                (source titre)  debut : SANSA
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     6 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : Pour Stephen Boucher, magicien de Windows, dra
+     chapitre 2 : titre « Chapitre 3 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 3 : titre « RÉSUMÉ »  debut : RÉSUMÉ
+     chapitre 4 : titre « PRÉLUDE »  debut : PRÉLUDE
+     chapitre 20 : titre « Chapitre 21 »  debut : REMERCIEMENTS
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.11.Les.Sables.De.Dorne.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 19 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | JAIME                        | titre  | JAIME              | (casting inconnu)
+    4 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+    5 | LE CAPITAINE DE FER          | titre  | LE CAPITAINE DE FER | (casting inconnu)
+    6 | LE NOYÉ                      | titre  | LE NOYE            | (casting inconnu)
+    7 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+    8 | LE FAISEUR DE REINES         | titre  | LE FAISEUR DE REINES | (casting inconnu)
+    9 | ARYA                         | titre  | ARYA               | (casting inconnu)
+   10 | ALAYNE                       | titre  | ALAYNE             | (casting inconnu)
+   11 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+   12 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+   13 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   14 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   15 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+   16 | LE RAVISSEUR                 | titre  | LE RAVISSEUR       | (casting inconnu)
+   17 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   18 | Chapitre 19                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      3 chapitres : JAIME                    -> casting inconnu
+        chapitres 3, 14, 17
+      3 chapitres : CERSEI                   -> casting inconnu
+        chapitres 4, 11, 15
+      2 chapitres : BRIENNE                  -> casting inconnu
+        chapitres 7, 12
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 10 : ALAYNE               (source titre)  debut : ALAYNE
+     chapitre 9 : ARYA                 (source titre)  debut : ARYA
+     chapitre 5 : LE CAPITAINE DE FER  (source titre)  debut : LE CAPITAINE DE FER
+     chapitre 8 : LE FAISEUR DE REINES (source titre)  debut : LE FAISEUR DE REINES
+     chapitre 6 : LE NOYE              (source titre)  debut : LE NOYÉ
+     chapitre 16 : LE RAVISSEUR         (source titre)  debut : LE RAVISSEUR
+     chapitre 13 : SAMWELL              (source titre)  debut : SAMWELL
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     4 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : Pour Stephen Boucher, magicien de Windows, dra
+     chapitre 2 : titre « Chapitre 3 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 18 : titre « Chapitre 19 »  debut : REMERCIEMENTS
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.12.Un.Festin.Pour.Les.Corbeaux.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 20 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+    4 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+    5 | JAIME                        | titre  | JAIME              | (casting inconnu)
+    6 | CAT DES CANAUX               | titre  | CAT DES CANAUX     | (casting inconnu)
+    7 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+    8 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+    9 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+   10 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   11 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+   12 | LA PRINCESSE EN LA TOUR      | titre  | LA PRINCESSE EN LA TOUR | (casting inconnu)
+   13 | ALAYNE                       | titre  | ALAYNE             | (casting inconnu)
+   14 | BRIENNE                      | titre  | BRIENNE            | (casting inconnu)
+   15 | CERSEI                       | titre  | CERSEI             | (casting inconnu)
+   16 | JAIME                        | titre  | JAIME              | (casting inconnu)
+   17 | SAMWELL                      | titre  | SAMWELL            | (casting inconnu)
+   18 | ENTRE-TEMPS, SUR LE MUR…     | --     | --                 | narrateur du livre
+   19 | Chapitre 20                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      4 chapitres : CERSEI                   -> casting inconnu
+        chapitres 4, 8, 11, 15
+      3 chapitres : BRIENNE                  -> casting inconnu
+        chapitres 3, 9, 14
+      3 chapitres : JAIME                    -> casting inconnu
+        chapitres 5, 10, 16
+      2 chapitres : SAMWELL                  -> casting inconnu
+        chapitres 7, 17
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 13 : ALAYNE               (source titre)  debut : ALAYNE
+     chapitre 6 : CAT DES CANAUX       (source titre)  debut : CAT DES CANAUX
+     chapitre 12 : LA PRINCESSE EN LA TOUR (source titre)  debut : LA PRINCESSE EN LA TOUR
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     aucun
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     5 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin
+     chapitre 1 : titre « Chapitre 2 »  debut : Pour Stephen Boucher, magicien de Windows, dra
+     chapitre 2 : titre « Chapitre 3 »  debut : PRINCIPAUX PERSONNAGES
+     chapitre 18 : titre « ENTRE-TEMPS, SUR LE MUR… »  debut : ENTRE-TEMPS, SUR LE MUR…
+     chapitre 19 : titre « Chapitre 20 »  debut : REMERCIEMENTS
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.13.Le.Bûcher.D.Un.Roi.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 31 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | Chapitre 4                   | --     | --                 | narrateur du livre
+    4 | Chapitre 5                   | texte  | UNE ARGUTIE        | (casting inconnu)
+    5 | Chapitre 6                   | --     | --                 | narrateur du livre
+    6 | Chapitre 7                   | texte  | TYRION             | (casting inconnu)
+    7 | Chapitre 8                   | texte  | DAENERYS           | (casting inconnu)
+    8 | Chapitre 9                   | texte  | JON                | (casting inconnu)
+    9 | Chapitre 10                  | texte  | BRAN               | (casting inconnu)
+   10 | Chapitre 11                  | texte  | TYRION             | (casting inconnu)
+   11 | Chapitre 12                  | texte  | LE DOMESTIQUE DU MARCHAND | (casting inconnu)
+   12 | Chapitre 13                  | texte  | JON                | (casting inconnu)
+   13 | Chapitre 14                  | texte  | TYRION             | (casting inconnu)
+   14 | Chapitre 15                  | texte  | DAVOS              | (casting inconnu)
+   15 | Chapitre 16                  | texte  | JON                | (casting inconnu)
+   16 | Chapitre 17                  | texte  | DAENERYS           | (casting inconnu)
+   17 | Chapitre 18                  | texte  | SCHLINGUE          | (casting inconnu)
+   18 | Chapitre 19                  | texte  | BRAN               | (casting inconnu)
+   19 | Chapitre 20                  | texte  | TYRION             | (casting inconnu)
+   20 | Chapitre 21                  | texte  | DAVOS              | (casting inconnu)
+   21 | Chapitre 22                  | texte  | DAENERYS           | (casting inconnu)
+   22 | Chapitre 23                  | texte  | JON                | (casting inconnu)
+   23 | Chapitre 24                  | texte  | TYRION             | (casting inconnu)
+   24 | Chapitre 25                  | texte  | DAVOS              | (casting inconnu)
+   25 | Chapitre 26                  | texte  | SCHLINGUE          | (casting inconnu)
+   26 | Chapitre 27                  | texte  | JON                | (casting inconnu)
+   27 | Chapitre 28                  | texte  | TYRION             | (casting inconnu)
+   28 | Chapitre 29                  | texte  | DAENERYS           | (casting inconnu)
+   29 | Chapitre 30                  | texte  | LE LORD PERDU      | (casting inconnu)
+   30 | Chapitre 31                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      6 chapitres : TYRION                   -> casting inconnu
+        chapitres 6, 10, 13, 19, 23, 27
+      5 chapitres : JON                      -> casting inconnu
+        chapitres 8, 12, 15, 22, 26
+      4 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 7, 16, 21, 28
+      3 chapitres : DAVOS                    -> casting inconnu
+        chapitres 14, 20, 24
+      2 chapitres : BRAN                     -> casting inconnu
+        chapitres 9, 18
+      2 chapitres : SCHLINGUE                -> casting inconnu
+        chapitres 17, 25
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 11 : LE DOMESTIQUE DU MARCHAND (source texte)  debut : Le domestique du marchand L’Aventure pua
+     chapitre 29 : LE LORD PERDU        (source texte)  debut : Le lord perdu Ça n’aurait pas dû prendre
+     chapitre 4 : UNE ARGUTIE          (source texte)  debut : Une argutie
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     chapitre 4 : UNE ARGUTIE         debut : Une argutie
+     chapitre 6 : TYRION              debut : Tyrion Il passa tout le détroit à boire.
+     chapitre 7 : DAENERYS            debut : Daenerys Elle entendait le mort gravir les mar
+     chapitre 8 : JON                 debut : Jon Le loup blanc filait à travers un bois noi
+     chapitre 9 : BRAN                debut : Bran Est-ce qu’on arrive bientôt ?
+     chapitre 10 : TYRION              debut : Tyrion Ils quittèrent Pentos par la porte du L
+     chapitre 11 : LE DOMESTIQUE DU MARCHAND  debut : Le domestique du marchand L’Aventure puait.
+     chapitre 12 : JON                 debut : Jon Jon Snow relut la lettre jusqu’à ce que le
+     chapitre 13 : TYRION              debut : Tyrion À son éveil, il se retrouva seul, la li
+     chapitre 14 : DAVOS               debut : Davos La foudre fendit le ciel au nord, gravan
+     chapitre 15 : JON                 debut : Jon Ils firent sortir le Roi-d’au-delà-du-Mur,
+     chapitre 16 : DAENERYS            debut : Daenerys « Qu’y a-t-il ? » s’écria-t-elle quan
+     chapitre 17 : SCHLINGUE           debut : Schlingue Le rat couina quand il mordit dedans
+     chapitre 18 : BRAN                debut : Bran Quelque chose dans la façon dont le corbe
+     chapitre 19 : TYRION              debut : Tyrion Longtemps, il demeura immobile, étendu 
+     chapitre 20 : DAVOS               debut : Davos La Gaie Ventrière entra discrètement dan
+     chapitre 21 : DAENERYS            debut : Daenerys Les danseurs palpitèrent, leurs corps
+     chapitre 22 : JON                 debut : Jon « Attention aux rats, messire. » Edd-la-Do
+     chapitre 23 : TYRION              debut : Tyrion La Farouche Pucelle avançait à travers 
+     chapitre 24 : DAVOS               debut : Davos « Sa Seigneurie va à présent te recevoir
+     chapitre 25 : SCHLINGUE           debut : Schlingue Ils lui donnèrent un cheval et une b
+     chapitre 26 : JON                 debut : Jon Sa chandelle avait rendu l’âme dans une fl
+     chapitre 27 : TYRION              debut : Tyrion Il rêva du seigneur son père et du Seig
+     chapitre 28 : DAENERYS            debut : Daenerys Galazza Galare arriva à la Grande Pyr
+     chapitre 29 : LE LORD PERDU       debut : Le lord perdu Ça n’aurait pas dû prendre aussi
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     6 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : Martin George R.R. Le Bûcher d’un roi
+     chapitre 1 : titre « Chapitre 2 »  debut : Présentation Le destin des Sept Royaumes est s
+     chapitre 2 : titre « Chapitre 3 »  debut : DU MÊME AUTEUR
+     chapitre 3 : titre « Chapitre 4 »  debut : Ce volume est pour mes fans
+     chapitre 5 : titre « Chapitre 6 »  debut : Prologue L’odeur de l’homme empuantissait la n
+     chapitre 30 : titre « Chapitre 31 »  debut : Remerciements Ce dernier volume a été l’enfer.
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.14.Les.Dragons.De.Meereen.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 29 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | Chapitre 4                   | texte  | LES ERRE-AU-VENT   | (casting inconnu)
+    4 | Chapitre 5                   | --     | --                 | narrateur du livre
+    5 | Chapitre 6                   | texte  | TYRION             | (casting inconnu)
+    6 | Chapitre 7                   | texte  | JON                | (casting inconnu)
+    7 | Chapitre 8                   | texte  | DAVOS              | (casting inconnu)
+    8 | Chapitre 9                   | texte  | DAENERYS           | (casting inconnu)
+    9 | Chapitre 10                  | texte  | MELISANDRE         | (casting inconnu)
+   10 | Chapitre 11                  | texte  | SCHLINGUE          | (casting inconnu)
+   11 | Chapitre 12                  | texte  | TYRION             | (casting inconnu)
+   12 | Chapitre 13                  | texte  | BRAN               | (casting inconnu)
+   13 | Chapitre 14                  | texte  | JON                | (casting inconnu)
+   14 | Chapitre 15                  | texte  | DAENERYS           | (casting inconnu)
+   15 | Chapitre 16                  | texte  | LE PRINCE DE WINTERFELL | (casting inconnu)
+   16 | Chapitre 17                  | --     | --                 | narrateur du livre
+   17 | Chapitre 18                  | texte  | JON                | (casting inconnu)
+   18 | Chapitre 19                  | texte  | TYRION             | (casting inconnu)
+   19 | Chapitre 20                  | texte  | LE TOURNE-CASAQUE  | (casting inconnu)
+   20 | Chapitre 21                  | texte  | LA PRISE DU ROI    | (casting inconnu)
+   21 | Chapitre 22                  | texte  | DAENERYS           | (casting inconnu)
+   22 | Chapitre 23                  | texte  | JON                | (casting inconnu)
+   23 | Chapitre 24                  | texte  | LA PETITE AVEUGLE  | (casting inconnu)
+   24 | Chapitre 25                  | texte  | UN FANTOME A WINTERFELL | (casting inconnu)
+   25 | Chapitre 26                  | texte  | TYRION             | (casting inconnu)
+   26 | Chapitre 27                  | texte  | JAIME              | (casting inconnu)
+   27 | Chapitre 28                  | texte  | JON                | (casting inconnu)
+   28 | Chapitre 29                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      5 chapitres : JON                      -> casting inconnu
+        chapitres 6, 13, 17, 22, 27
+      4 chapitres : TYRION                   -> casting inconnu
+        chapitres 5, 11, 18, 25
+      3 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 8, 14, 21
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 12 : BRAN                 (source texte)  debut : Bran
+     chapitre 7 : DAVOS                (source texte)  debut : Davos
+     chapitre 26 : JAIME                (source texte)  debut : Jaime
+     chapitre 23 : LA PETITE AVEUGLE    (source texte)  debut : La petite aveugle
+     chapitre 20 : LA PRISE DU ROI      (source texte)  debut : La Prise du Roi
+     chapitre 15 : LE PRINCE DE WINTERFELL (source texte)  debut : Le prince de Winterfell
+     chapitre 19 : LE TOURNE-CASAQUE    (source texte)  debut : Le Tourne-casaque
+     chapitre 3 : LES ERRE-AU-VENT     (source texte)  debut : Les Erre-au-Vent
+     chapitre 9 : MELISANDRE           (source texte)  debut : Mélisandre
+     chapitre 10 : SCHLINGUE            (source texte)  debut : Schlingue
+     chapitre 24 : UN FANTOME A WINTERFELL (source texte)  debut : Un fantôme à Winterfell
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     chapitre 3 : LES ERRE-AU-VENT    debut : Les Erre-au-Vent
+     chapitre 5 : TYRION              debut : Tyrion
+     chapitre 6 : JON                 debut : Jon
+     chapitre 7 : DAVOS               debut : Davos
+     chapitre 8 : DAENERYS            debut : Daenerys
+     chapitre 9 : MELISANDRE          debut : Mélisandre
+     chapitre 10 : SCHLINGUE           debut : Schlingue
+     chapitre 11 : TYRION              debut : Tyrion
+     chapitre 12 : BRAN                debut : Bran
+     chapitre 13 : JON                 debut : Jon
+     chapitre 14 : DAENERYS            debut : Daenerys
+     chapitre 15 : LE PRINCE DE WINTERFELL  debut : Le prince de Winterfell
+     chapitre 17 : JON                 debut : Jon
+     chapitre 18 : TYRION              debut : Tyrion
+     chapitre 19 : LE TOURNE-CASAQUE   debut : Le Tourne-casaque
+     chapitre 20 : LA PRISE DU ROI     debut : La Prise du Roi
+     chapitre 21 : DAENERYS            debut : Daenerys
+     chapitre 22 : JON                 debut : Jon
+     chapitre 23 : LA PETITE AVEUGLE   debut : La petite aveugle
+     chapitre 24 : UN FANTOME A WINTERFELL  debut : Un fantôme à Winterfell
+     chapitre 25 : TYRION              debut : Tyrion
+     chapitre 26 : JAIME               debut : Jaime
+     chapitre 27 : JON                 debut : Jon
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     6 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : GEORGE R.R. MARTIN LES DRAGONS  DE MEEREEN
+     chapitre 1 : titre « Chapitre 2 »  debut : George R.R. Martin Les Dragons de Meereen Le T
+     chapitre 2 : titre « Chapitre 3 »  debut : Ce volume est pour mes fans pour Lodey, Trebla
+     chapitre 4 : titre « Chapitre 5 »  debut : L’épouse rebelle
+     chapitre 16 : titre « Chapitre 17 »  debut : L’observateur
+     chapitre 28 : titre « Chapitre 29 »  debut : Remerciements
+
+==============================================================================
+ FICHIER : George.R.R.Martin.-.Le.Trone.De.Fer.15.Une.Danse.Avec.Les.Dragons.epub
+ LIVRE   : pas dans la bibliotheque (aucun casting connu)
+ NARRATEUR DU LIVRE (menu du bas) : (voix par defaut du menu)
+ 27 chapitres
+==============================================================================
+  idx | titre du chapitre             | source | POV propose      | voix du casting
+------------------------------------------------------------------------------
+    0 | Chapitre 1                   | --     | --                 | narrateur du livre
+    1 | Chapitre 2                   | --     | --                 | narrateur du livre
+    2 | Chapitre 3                   | --     | --                 | narrateur du livre
+    3 | Chapitre 4                   | texte  | DAENERYS           | (casting inconnu)
+    4 | Chapitre 5                   | texte  | THEON              | (casting inconnu)
+    5 | Chapitre 6                   | texte  | DAENERYS           | (casting inconnu)
+    6 | Chapitre 7                   | texte  | JON                | (casting inconnu)
+    7 | Chapitre 8                   | texte  | CERSEI             | (casting inconnu)
+    8 | Chapitre 9                   | --     | --                 | narrateur du livre
+    9 | Chapitre 10                  | texte  | LE PRETENDANT DE FER | (casting inconnu)
+   10 | Chapitre 11                  | texte  | TYRION             | (casting inconnu)
+   11 | Chapitre 12                  | texte  | JON                | (casting inconnu)
+   12 | Chapitre 13                  | texte  | LE CHEVALIER ECARTE | (casting inconnu)
+   13 | Chapitre 14                  | texte  | LE PRETENDANT ECONDUIT | (casting inconnu)
+   14 | Chapitre 15                  | texte  | LE GRIFFON RESSUSCITE | (casting inconnu)
+   15 | Chapitre 16                  | texte  | LE SACRIFICE       | (casting inconnu)
+   16 | Chapitre 17                  | texte  | VICTARION          | (casting inconnu)
+   17 | Chapitre 18                  | texte  | LA LAIDERONNE      | (casting inconnu)
+   18 | Chapitre 19                  | texte  | CERSEI             | (casting inconnu)
+   19 | Chapitre 20                  | texte  | TYRION             | (casting inconnu)
+   20 | Chapitre 21                  | texte  | LE BRISEUR DE ROI  | (casting inconnu)
+   21 | Chapitre 22                  | texte  | LE DOMPTEUR DE DRAGONS | (casting inconnu)
+   22 | Chapitre 23                  | texte  | JON                | (casting inconnu)
+   23 | Chapitre 24                  | texte  | LA MAIN DE LA REINE | (casting inconnu)
+   24 | Chapitre 25                  | texte  | DAENERYS           | (casting inconnu)
+   25 | Chapitre 26                  | --     | --                 | narrateur du livre
+   26 | Chapitre 27                  | --     | --                 | narrateur du livre
+------------------------------------------------------------------------------
+ POV RECONNUS (par nombre de chapitres)
+      3 chapitres : DAENERYS                 -> casting inconnu
+        chapitres 3, 5, 24
+      3 chapitres : JON                      -> casting inconnu
+        chapitres 6, 11, 22
+      2 chapitres : CERSEI                   -> casting inconnu
+        chapitres 7, 18
+      2 chapitres : TYRION                   -> casting inconnu
+        chapitres 10, 19
+
+ A VERIFIER (vus UNE SEULE fois -- souvent des faux : page de garde, nom d'auteur)
+     chapitre 17 : LA LAIDERONNE        (source texte)  debut : La laideronne
+     chapitre 23 : LA MAIN DE LA REINE  (source texte)  debut : La Main de la reine
+     chapitre 20 : LE BRISEUR DE ROI    (source texte)  debut : Le briseur de roi
+     chapitre 12 : LE CHEVALIER ECARTE  (source texte)  debut : Le chevalier écarté
+     chapitre 21 : LE DOMPTEUR DE DRAGONS (source texte)  debut : Le dompteur de dragons
+     chapitre 14 : LE GRIFFON RESSUSCITE (source texte)  debut : Le Griffon ressuscité
+     chapitre 9 : LE PRETENDANT DE FER (source texte)  debut : Le prétendant de Fer
+     chapitre 13 : LE PRETENDANT ECONDUIT (source texte)  debut : Le Prétendant éconduit
+     chapitre 15 : LE SACRIFICE         (source texte)  debut : Le sacrifice
+     chapitre 4 : THEON                (source texte)  debut : Theon
+     chapitre 16 : VICTARION            (source texte)  debut : Victarion
+
+ POV LU DANS LE TEXTE (le nom ouvre le chapitre -- a confirmer)
+     chapitre 3 : DAENERYS            debut : Daenerys
+     chapitre 4 : THEON               debut : Theon
+     chapitre 5 : DAENERYS            debut : Daenerys
+     chapitre 6 : JON                 debut : Jon
+     chapitre 7 : CERSEI              debut : Cersei
+     chapitre 9 : LE PRETENDANT DE FER  debut : Le prétendant de Fer
+     chapitre 10 : TYRION              debut : Tyrion
+     chapitre 11 : JON                 debut : Jon
+     chapitre 12 : LE CHEVALIER ECARTE  debut : Le chevalier écarté
+     chapitre 13 : LE PRETENDANT ECONDUIT  debut : Le Prétendant éconduit
+     chapitre 14 : LE GRIFFON RESSUSCITE  debut : Le Griffon ressuscité
+     chapitre 15 : LE SACRIFICE        debut : Le sacrifice
+     chapitre 16 : VICTARION           debut : Victarion
+     chapitre 17 : LA LAIDERONNE       debut : La laideronne
+     chapitre 18 : CERSEI              debut : Cersei
+     chapitre 19 : TYRION              debut : Tyrion
+     chapitre 20 : LE BRISEUR DE ROI   debut : Le briseur de roi
+     chapitre 21 : LE DOMPTEUR DE DRAGONS  debut : Le dompteur de dragons
+     chapitre 22 : JON                 debut : Jon
+     chapitre 23 : LA MAIN DE LA REINE  debut : La Main de la reine
+     chapitre 24 : DAENERYS            debut : Daenerys
+
+ CHAPITRES SANS POV (la narration reste au narrateur du livre)
+     6 chapitres -- voici sur quoi ils ouvrent (c'est la que se cachent les surnoms et les pages de garde)
+     chapitre 0 : titre « Chapitre 1 »  debut : George R.R. Martin Une danse  avec  les dragon
+     chapitre 1 : titre « Chapitre 2 »  debut : Martin George R.R. Le Trône de Fer - Tome 15 U
+     chapitre 2 : titre « Chapitre 3 »  debut : Ce volume est pour mes fans pour Lodey, Trebla
+     chapitre 8 : titre « Chapitre 9 »  debut : Le garde de la reine
+     chapitre 25 : titre « Chapitre 26 »  debut : Épilogue
+     chapitre 26 : titre « Chapitre 27 »  debut : REMERCIEMENTS

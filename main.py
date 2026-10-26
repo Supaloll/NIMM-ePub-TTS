@@ -3203,15 +3203,20 @@ async def tts(request: TTSRequest):
         return StreamingResponse(generate_kyutai(), media_type="audio/wav")
 
     if request.voice.startswith("qwen:"):
-        # Qwen3-TTS (26/09/2026) tourne dans SON PROPRE service (Python 3.12 +
-        # PyTorch, lance par qwentts_service/DEMARRER_QWENTTS_CPP.bat, port 8086),
+        # Qwen3-TTS (26/09/2026) tourne dans SON PROPRE service (qwentts.cpp en
+        # C++, lance par qwentts_service/DEMARRER_QWENTTS_CPP.bat, port 8086),
         # exactement comme Kyutai -- dont il reprend LES MEMES 35 voix.
-        # `request.context` n'est PAS transmis : ce moteur n'a pas de contexte
-        # glissant (le service le signalerait s'il le recevait).
+        # `request.context` EST transmis DEPUIS LE 26/10/2026 : le service lit
+        # « contexte + phrase » et ne livre que la phrase (coupee dans un
+        # silence), ce qui supprime les ruptures entendues par Laurent
+        # (« comme si la phrase etait lue avec une intention differente »).
+        # Les regles du 17/09/2026 s'appliquent telles quelles : 3 derniers
+        # mots, meme voix, meme paragraphe -- c'est la page qui les choisit.
         from modules.tts import synthesize_qwen, QwenIndisponible
         try:
             audio = await synthesize_qwen(request.text, request.voice,
                                           request.rate, request.pitch,
+                                          request.context,
                                           vocabulaire=vocabulaire)
         except QwenIndisponible as erreur:
             # 503 : erreur "definitive" (moteur eteint), pas une coupure

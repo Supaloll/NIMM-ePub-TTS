@@ -5858,19 +5858,56 @@ pour les passages déjà générés (écran verrouillé inclus).
   de 0,25 s et le même seuil que XTTS, plus un **filet anti-dérive très large**
   (`duree_max_derivee()` : 3 × la durée plausible + 1 s, plancher de 3 s) que la
   mesure du 16/09/2026 (huit phrases de 4 à 117 caractères) n'a jamais déclenché ;
-- **Qwen3-TTS a reçu le même filet anti-dérive le 29/09/2026**
-  (`qwentts_service/servir_qwentts_cpp.py`, mêmes constantes :
-  `CARACTERES_PAR_SECONDE` = 14, `MARGE_DERIVE` = 3, `MARGE_DERIVE_S` = 1,
-  `DERIVE_MINIMUM_S` = 3) — mais il en fait **plus** que NeuTTS : une phrase qui
-  dépasse le plafond est **relancée** (c'est un tirage aléatoire, la génération
-  suivante est souvent juste), et **rognée** seulement si les deux reprises
-  dérapent encore. *Pourquoi ce jour-là* : Laurent a entendu un **gargouillis**
-  en changeant la voix de Lord_ivrogne (livre 35) ; le journal du moteur montrait
-  **163,84 s d'audio pour une réplique de 8 jetons**, soit **exactement son
-  plafond de 2 048 frames** sans aucun EOS — le texte de référence de cette voix
-  est **transcrit** (« le trois **mâles** pharaon » pour « le trois-**mâts** le
-  Pharaon »). Vérifié **à froid** par `test_voix/test_garde_fou_derive_qwentts.py`
-  (faux moteur, aucun modèle chargé) ;
+- **Qwen3-TTS a reçu le même filet anti-dérive le 29/09/2026**, **renforcé le
+  01/10/2026** (`qwentts_service/servir_qwentts_cpp.py`) : le plafond d'images
+  est **proportionnel au texte** et **borné dur** à `PLAFOND_IMAGES` = **540
+  images = 43,2 s** (calcul : `VITESSE_LECTURE` = 15 caractères/s,
+  `MARGE_PLAFOND` = 2,5, `DUREE_MINI_ATTENDUE` = 8 s) ; ce plafond est **passé au
+  moteur** (`max_new_tokens`), qui ne peut donc plus courir jusqu'à ses 2 048
+  images (163,84 s). Une sortie qui **atteint 90 % du plafond** — ou qui dépasse
+  2,5 × la durée attendue (`FACTEUR_SUSPECT`) — est jugée **dérivée** : la phrase
+  est **relancée coupée en deux** (`couper_en_deux`, au plus près d'une
+  ponctuation ; 0,10 s de silence entre les moitiés), parce que c'est la
+  **longueur** qui cause la dérive. Une moitié qui dérape **encore** est gardée
+  telle quelle et **étiquetée** ; une sortie **vide** est relancée à l'identique
+  (`REPRISES` = 2). Tout est dit dans la fenêtre du moteur et dans l'en-tête
+  `X-NIMM-Etiquettes` (`derivee`, `coupee_en_deux`, `vide_relancee`,
+  `moitie1_derivee`…). *Pourquoi ce jour-là* : Laurent a entendu un
+  **gargouillis** en changeant la voix de Lord_ivrogne (livre 35) ; le journal du
+  moteur montrait **163,84 s d'audio pour une réplique de 8 jetons**, soit
+  **exactement son plafond de 2 048 frames** sans aucun EOS — le texte de
+  référence de cette voix est **transcrit** (« le trois **mâles** pharaon » pour
+  « le trois-**mâts** le Pharaon »). Vérifié **à froid** par
+  `test_voix/test_garde_fou_derive_qwentts.py` (faux moteur, aucun modèle
+  chargé) ;
+- **le 26/10/2026, le CONTEXTE GLISSANT entre en service** (même idée que Kyutai,
+  mais sans jamais réémettre le contexte) : le lecteur envoie les **3 derniers
+  mots** de la phrase précédente, le service lit « contexte + phrase » et ne
+  livre que la phrase, **coupée dans un silence**. La coupe n'est pas un prorata :
+  la mesure sur **25 phrases réelles** (`test_voix/_mesurer_coupe_contexte_qwen.py`)
+  a montré que l'estimation au prorata laissait **4 phrases sur 24** commencer par
+  la fin du contexte (le moteur pose 0,3 à 0,4 s de silence **au début** de sa
+  prise, et c'était ce silence qui était pris pour la frontière). La règle en
+  service — **fin du silence initial + temps de parole du contexte**, silence
+  franc de **0,25 s** au moins, coupe **60 ms avant sa fin** — donne **0 résidu
+  sur 22**, et **3 replis sûrs** (aucun silence franc → la phrase est **refaite
+  sans contexte**, étiquette `repli_contexte`) : jamais d'audio douteux.
+  `NIMM_QWEN_CONTEXTE=0` remet le comportement d'avant sans toucher au code ; le
+  contexte **entre dans la clé du cache** (`modules/tts.py`, clé supplémentaire
+  de `tts_cache`, vide pour tous les autres moteurs — donc **aucun cache vidé**).
+  Côté lecteur : **rien à changer**, la page envoyait déjà le contexte (3 mots,
+  même voix, même paragraphe — les règles du 17/09/2026) ; `main.py` le transmet
+  désormais à Qwen comme il le faisait pour Kyutai ;
+- **le 25/10/2026, le service Qwen reçoit trois champs d'ESSAI facultatifs**
+  (banc de continuité entre les phrases, `test_voix/ECOUTER_LA_CONTINUITE_QWEN.bat`) :
+  `graine` (figer le tirage d'une requête ; `-1` = aléatoire, le défaut),
+  `temperature` (par requête), et `reference_audio` + `reference_texte` +
+  `garder_timbre` (la **voix de référence devient un audio fourni** au lieu de
+  l'extrait du catalogue). **Le lecteur ne les envoie jamais** : sans eux, le
+  comportement est celui d'avant. `/sante` publie `graine`, ce qui permet au banc
+  de **refuser** un service plus ancien qui les ignorerait en silence ; le coût
+  de l'empreinte d'une référence revient dans `X-NIMM-Empreinte` (voir
+  `qwentts_service/LIRE_MOI.md`) ;
 - **le service de Kyutai ne rogne pas ses bords, il règle sa respiration**
   (`kyutai_service/servir_kyutai.py`, `SILENCE_QUEUE_S`) : ajoutée le
   17/09/2026 au soir, **retirée le même soir**, elle vaut donc **0** par défaut
@@ -5887,7 +5924,7 @@ pour les passages déjà générés (écran verrouillé inclus).
   des phrases de un ou deux mots en **régénérant** la prise
   (`NIVEAU_MINI = 0,05`, `ESSAIS_MAX = 4`, le meilleur essai gardé) ;
 - **la clé du cache audio ne porte pas le rognage** : elle vaut `VERSION_CACHE`
-  (`modules/tts_cache.py`, **25** aujourd'hui) + le texte + la voix + la vitesse
+  (`modules/tts_cache.py`, **26** aujourd'hui) + le texte + la voix + la vitesse
   + la hauteur. C'est donc **la version**, incrémentée à la main, qui force un
   nouveau rendu : changer une marge de rognage sans y toucher laisse les phrases
   déjà générées sur l'ancien rendu jusqu'à purge de `data/tts_cache/` ;

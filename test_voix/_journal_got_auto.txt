@@ -1,0 +1,91 @@
+======================================================================
+  LES NOMS ANGLAIS DU TRONE DE FER -- premier lot AUTOMATIQUE
+======================================================================
+  la formule travaille...
+  phonetiseur : stable
+    Eddard Stark           -> èdeurd stârk              76 %  (lu tel quel  72 %)
+    Robert Baratheon       -> râbeurt baresienn         59 %  (lu tel quel  80 %)
+    Catelyn Stark          -> katilinn stârk            80 %  (lu tel quel  72 %)
+    Tyrion Lannister       -> taïrienn lanisteur        62 %  (lu tel quel  69 %)
+    Jon Snow               -> djânn snô                 69 %  (lu tel quel  77 %)
+    Petyr Baelish          -> pèteur bélich             76 %  (lu tel quel  80 %)
+    Arya Stark             -> ârrie stârk               68 %  (lu tel quel  74 %)
+    Sansa Stark            -> sannse stârk              71 %  (lu tel quel  80 %)
+    Jaime Lannister        -> djémm lanisteur           78 %  (lu tel quel  76 %)
+    Cersei Lannister       -> seusé lanisteur           74 %  (lu tel quel  72 %)
+    Daenerys Targaryen     -> dineurriz târgârrienn     71 %  (lu tel quel  78 %)
+    Sandor Clegane         -> sanndôr klègénn           73 %  (lu tel quel  82 %)
+    Jake Epping            -> djék èpinng               90 %  (lu tel quel 100 %)
+
+  moteur   : qwentts.cpp (0.6B base Q8_0) -- carte graphique
+  dossier  : ecoute_noms_got_auto_20261016-1752
+
+  [ 1/13] Eddard Stark
+      1_CIBLE_anglaise 01_eddard_stark__1_CIBLE_anglaise.wav   1.22 s
+      2_FRANCAIS       01_eddard_stark__2_FRANCAIS.wav    2.84 s
+      3_ANGLAIS        01_eddard_stark__3_ANGLAIS.wav     3.17 s
+
+  [ 2/13] Robert Baratheon
+      1_CIBLE_anglaise 02_robert_baratheon__1_CIBLE_anglaise.wav   1.66 s
+      2_FRANCAIS       02_robert_baratheon__2_FRANCAIS.wav   2.64 s
+      3_ANGLAIS        02_robert_baratheon__3_ANGLAIS.wav   2.62 s
+
+  [ 3/13] Catelyn Stark
+      1_CIBLE_anglaise 03_catelyn_stark__1_CIBLE_anglaise.wav   1.27 s
+      2_FRANCAIS       03_catelyn_stark__2_FRANCAIS.wav   2.72 s
+      3_ANGLAIS        03_catelyn_stark__3_ANGLAIS.wav    2.64 s
+
+  [ 4/13] Tyrion Lannister
+      1_CIBLE_anglaise 04_tyrion_lannister__1_CIBLE_anglaise.wav   1.45 s
+      2_FRANCAIS       04_tyrion_lannister__2_FRANCAIS.wav   2.72 s
+      3_ANGLAIS        04_tyrion_lannister__3_ANGLAIS.wav   3.04 s
+
+  [ 5/13] Jon Snow
+      1_CIBLE_anglaise 05_jon_snow__1_CIBLE_anglaise.wav   1.23 s
+      2_FRANCAIS       05_jon_snow__2_FRANCAIS.wav        2.92 s
+      3_ANGLAIS        05_jon_snow__3_ANGLAIS.wav         2.74 s
+
+  [ 6/13] Petyr Baelish
+      1_CIBLE_anglaise 06_petyr_baelish__1_CIBLE_anglaise.wav   1.31 s
+      2_FRANCAIS       06_petyr_baelish__2_FRANCAIS.wav   3.61 s
+      3_ANGLAIS        06_petyr_baelish__3_ANGLAIS.wav    2.80 s
+
+  [ 7/13] Arya Stark
+      1_CIBLE_anglaise 07_arya_stark__1_CIBLE_anglaise.wav   1.23 s
+      2_FRANCAIS       07_arya_stark__2_FRANCAIS.wav      2.92 s
+      3_ANGLAIS        07_arya_stark__3_ANGLAIS.wav       2.32 s
+
+  [ 8/13] Sansa Stark
+      1_CIBLE_anglaise 08_sansa_stark__1_CIBLE_anglaise.wav   1.34 s
+      2_FRANCAIS       08_sansa_stark__2_FRANCAIS.wav     2.48 s
+      3_ANGLAIS        08_sansa_stark__3_ANGLAIS.wav      3.20 s
+
+  [ 9/13] Jaime Lannister
+      1_CIBLE_anglaise 09_jaime_lannister__1_CIBLE_anglaise.wav   1.41 s
+      2_FRANCAIS       09_jaime_lannister__2_FRANCAIS.wav   3.25 s
+      3_ANGLAIS        09_jaime_lannister__3_ANGLAIS.wav   3.20 s
+
+  [10/13] Cersei Lannister
+      1_CIBLE_anglaise 10_cersei_lannister__1_CIBLE_anglaise.wav   1.50 s
+      2_FRANCAIS       10_cersei_lannister__2_FRANCAIS.wav   3.44 s
+      3_ANGLAIS        10_cersei_lannister__3_ANGLAIS.wav   2.72 s
+
+  [11/13] Daenerys Targaryen
+      1_CIBLE_anglaise 11_daenerys_targaryen__1_CIBLE_anglaise.wav   1.68 s
+      2_FRANCAIS       11_daenerys_targaryen__2_FRANCAIS.wav   3.12 s
+      3_ANGLAIS        11_daenerys_targaryen__3_ANGLAIS.wav   2.48 s
+
+  [12/13] Sandor Clegane
+      1_CIBLE_anglaise 12_sandor_clegane__1_CIBLE_anglaise.wav   1.50 s
+      2_FRANCAIS       12_sandor_clegane__2_FRANCAIS.wav   2.48 s
+      3_ANGLAIS        12_sandor_clegane__3_ANGLAIS.wav   2.56 s
+
+  [13/13] Jake Epping
+      1_CIBLE_anglaise 13_jake_epping__1_CIBLE_anglaise.wav   1.13 s
+      2_FRANCAIS       13_jake_epping__2_FRANCAIS.wav     2.16 s
+      3_ANGLAIS        13_jake_epping__3_ANGLAIS.wav      2.48 s
+
+======================================================================
+  C EST PRET : 13 noms, 39 fichiers audio
+  G:\NIMM ePub\test_voix\ecoute_noms_got_auto_20261016-1752
+======================================================================

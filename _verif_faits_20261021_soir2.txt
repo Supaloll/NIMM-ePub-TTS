@@ -1,0 +1,280 @@
+==========================================================================
+ FAITS de ARCHITECTURE.md verifies contre le code (lecture seule)
+==========================================================================
+Chaque ligne se lit : OK, ou ECART (a LIRE -- il peut etre legitime).
+
+--- 1 et 2. Le plan du dossier ---
+  OK    toutes les entrees du plan existent (76)
+  OK    aucun dossier du projet n est oublie par le plan
+  OK    aucun module de modules/ n est oublie par le plan
+
+--- 3. Les moteurs de voix ---
+  OK    le plan decrit tous les moteurs portes par tts.py
+
+--- 4. Les constantes citees ---
+  OK    MINOR_THRESHOLD : le document et le code disent le meme nombre
+  OK    le seuil des petits roles est le meme cote page et cote serveur
+  OK    NARRATEUR_VOIX_DEFAUT : la voix citee est celle du code
+  OK    PERSONNAGE_RATE_DEFAUT : la valeur citee est celle du code
+  OK    PARAGRAPH_PAUSE_MS : la valeur citee en tete de sujet est celle du code
+
+--- 5. Les ports ---
+  OK    le port de kyutai annonce par le document est celui du code
+  OK    le port de xtts annonce par le document est celui du code
+  OK    le port de neutts annonce par le document est celui du code
+  OK    le port de pocket annonce par le document est celui du code
+  OK    le port du lecteur annonce par le document est celui du code
+
+--- 6. Les fichiers de donnees ---
+  OK    data/config.json existe (les cles API)
+  OK    data/moteur_voix.txt existe (le moteur choisi)
+  OK    data/annotations_voix.json existe (les notes d ecoute)
+  OK    data/nimm_epub.db existe (la base)
+
+--- 7. La version de cache ---
+  OK    la page utilise une seule version de cache
+        (version en place aujourd hui : 20261021-1)
+
+--- 8. L etat actuel, sujet par sujet ---
+  62 sujets ; 13 commence(nt) par un bloc « Aujourd hui »
+        OK : frontend/ — Interface
+        OK : Logique TTS — app.js
+        OK : modules/tts.py — Synthèse vocale
+        OK : 🎭 Distribution de voix par personnage (IA)
+        OK : Report des notes d'écoute dans les catalogues — étape 3 du listene
+        OK : Voix du narrateur : par livre, sans héritage entre livres (20/09/2
+        OK : 🎭 Le narrateur d'un chapitre est le personnage qui raconte — 15/10
+        OK : Symboles ♀️ / ♂️ de genre devant les prénoms — session du 20/09/20
+        OK : 🎛️ Changer de moteur de voix : un seul à la fois — session du 15/0
+        OK : 🎒 Moteur de voix Pocket TTS (livré le 21/09/2026)
+        OK : ✂️ Mode dialogue : la narration séparée des répliques — 21/09/2026
+        OK : 🔒 Lire écran verrouillé : la « réserve à bloc », et le lecteur (20
+        OK : ✂️ Rognage des silences de bord — session du 08/09/2026
+        reste a faire : 49 sujet(s), un par session
+
+--- 9. Le sujet « modules/tts.py » : moteurs et catalogues ---
+  OK    les 6 moteurs a prefixe ont leur ligne dans le tableau du Role
+  OK    KOKORO : le nombre de voix annonce est celui du catalogue
+  OK    PIPER : le nombre de voix annonce est celui du catalogue
+  OK    KYUTAI : le nombre de voix annonce est celui du catalogue
+  OK    XTTS : le nombre de voix annonce est celui du catalogue
+  OK    NEUTTS : le nombre de voix annonce est celui du catalogue
+  OK    POCKET : le nombre de voix annonce est celui du catalogue
+  OK    EDGE : le nombre de voix annonce est celui de FRENCH_VOICES
+
+--- 10. Le sujet « frontend/ — Interface » : les vues de la page ---
+  OK    les vues de la page sont celles que showView() bascule
+  OK    le nombre de vues annonce est celui de la page
+  OK    chaque vue de la page est nommee dans le sujet
+  OK    CHARGEMENT_ESSAIS : la valeur citee est celle du code
+  OK    CHARGEMENT_PAUSE_MS : la valeur citee est celle du code
+  OK    les fonctions du bouton d installation existent dans la page
+  OK    le sujet nomme les fonctions du bouton d installation
+
+--- 11. Le sujet « Moteur de voix Pocket TTS » : catalogue, service, ---
+        modele et parametres ---
+  OK    le sujet s ouvre par un bloc « Aujourd hui »
+  OK    POCKET_VOICES : le nombre de voix annonce est celui du catalogue
+  OK    chaque voix du catalogue Pocket a son fichier de reference
+  OK    NIVEAU_MINI : la valeur citee est celle du service
+  OK    ESSAIS_MAX : la valeur citee est celle du service
+  OK    PORT : la valeur citee est celle du service
+  OK    COEURS : la valeur citee est celle du service
+  OK    INACTIF_MIN : la valeur citee est celle du service
+  OK    MOTEURS_VOIX porte bien `cohabite` pour pocket
+  OK    le sujet ne cite pas un nom de fonction encore vivant
+  OK    le nombre de parametres annonce est celui du modele en cache
+
+--- 12. Le sujet « Report des notes d ecoute » : l outil de report, ---
+        les boutons d etat, les seuils et les tests cites ---
+  OK    le sujet s ouvre par un bloc « Aujourd hui »
+  OK    le fichier de notes des voix existe
+  OK    le report est un APERCU tant que --ecrire n est pas donne
+  OK    la sauvegarde annoncee *.bak_avant_annotations_voix
+  OK    la conversion H -> M annoncee
+  OK    les six catalogues reportes existent tous
+  OK    l outil balaie bien les deux fichiers de catalogues
+  OK    le nombre de boutons d etat annonce est celui de la page
+  OK    le seuil des petits roles cite est celui des deux codes
+  OK    le sujet donne aussi la valeur du seuil cote serveur
+  OK    les voix generiques citees sont celles de la page et du serveur
+  OK    le plafond de noms du badge cite est celui du code
+  OK    test_etat_casting.js : le nombre de controles annonce est le vrai
+  OK    test_tiroir_voix_libres.js : le nombre de controles annonce est le vrai
+  OK    test_recherche_casting.js : le nombre de controles annonce est le vrai
+  OK    le sujet cite test_ids_ecran.py, qui existe
+  OK    le sujet cite test_annotations_voix.py, qui existe
+  OK    le sujet cite test_lire_moi.py, qui existe
+
+--- 13. Le sujet « Distribution de voix par personnage (IA) » : --------
+        les moteurs et le defaut, le repli, les routes, la table ---
+        `voices`, le chemin de la voix a la lecture, les tests ---
+  OK    le sujet s ouvre par un bloc « Aujourd hui »
+  OK    l aiguillage de _call_llm mene au moteur mistral
+  OK    l aiguillage de _call_llm mene au moteur deepseek
+  OK    l aiguillage de _call_llm mene au moteur local
+  OK    l aiguillage de _call_llm se termine par Gemini
+  OK    les quatre moteurs sont nommes dans le sujet
+  OK    Gemini est bien le defaut du serveur, et le sujet le dit
+  OK    la page marque le bouton Gemini comme recommande
+  OK    les moteurs de secours sont ceux annonces par le sujet
+  OK    le repli est bien branche sur les deux appels au casting
+  OK    la route de l etat du moteur local existe
+  OK    le moteur local se configure dans config.py
+  OK    config.py lit `local_model` et `local_url`
+  OK    l appel au moteur local existe (Ollama)
+  OK    le paquet du moteur local est nomme dans le sujet
+  OK    le sujet nomme les deux cles de configuration
+  OK    le modele Gemini annonce est celui du code
+  OK    les 11 routes du casting sont toutes citees par le sujet
+  OK    les huit colonnes de `voices` sont celles du code
+  OK    l insertion dans `voices` cite les memes colonnes
+  OK    la page n a ni `data-voice` ni `data-pitch`
+  OK    le sujet dit que la voix se decide a la lecture
+  OK    le span porte bien `data-idx`
+  OK    _voiceForSentence decide la voix d une phrase
+  OK    _buildPlaylist construit la playlist
+  OK    la voix du narrateur appartient au livre
+  OK    le seuil des petits roles est le meme des deux cotes, et le sujet le dit
+  OK    l outil de mesure gratuit du casting est cite et existe
+  OK    test_recaste_ia.py : le nombre de controles annonce est le vrai
+  OK    test_reprise_casting.py : le nombre de controles annonce est le vrai
+  OK    test_decoupage_auto_casting.py : le nombre de controles annonce est le vrai
+  OK    le sujet cite test_pool_casting.py, qui existe
+  OK    le sujet cite test_moteur_local.py, qui existe
+  OK    le sujet cite test_passe1.py, qui existe
+
+--- 14. Le sujet « Symboles de genre devant les prenoms » : la --------
+        fonction des symboles, les icones des moteurs, la regle des ---
+        boutons du lecteur, le bouton du cache, les tests cites ---
+  OK    le sujet s ouvre par un bloc « Aujourd hui »
+  OK    _symboleGenre existe dans frontend/app.js
+  OK    le symbole feminin porte son selecteur emoji
+  OK    le symbole masculin vaut pour « M » comme pour « H »
+  OK    un genre inconnu ne recoit AUCUN symbole
+  OK    la colonne `genre` des fiches a bien « H » pour defaut
+  OK    la ligne de personnage porte le symbole ET le mot
+  OK    l ancien repli sur « Homme » a bien disparu
+  OK    la barre « Voix proposees » porte ses deux symboles
+  OK    le libelle d une voix s arrete aux drapeaux (jamais le pays ecrit)
+  OK    le libelle d une voix ne porte plus le NOM du moteur
+  OK    la page ne cite plus la provenance « NIMM Voix »
+  OK    FAMILLES_VOIX porte huit moteurs
+  OK    Pocket TTS est dans la table
+  OK    le sujet ecrit l icone de Edge (en ligne)
+  OK    le sujet ecrit l icone de Kokoro
+  OK    le sujet ecrit l icone de Piper
+  OK    le sujet ecrit l icone de Kyutai
+  OK    le sujet ecrit l icone de XTTS v2
+  OK    le sujet ecrit l icone de NeuTTS
+  OK    le sujet ecrit l icone de Pocket TTS
+  OK    le sujet ecrit l icone de Qwen3-TTS
+  OK    la regle de style commune des boutons porte sept boutons
+  OK    les boutons de la regle sont TOUS cites par le sujet
+  OK    la route /api/cache_audio existe dans main.py
+  OK    la route /api/cache_audio/vider existe dans main.py
+  OK    le quota du cache est de 2 Go
+  OK    l en-tete du module de cache annonce le bon defaut
+  OK    la page compose le libelle du bouton du cache
+  OK    test_libelle_voix.js : le nombre de controles annonce est le vrai
+  OK    test_ids_ecran.py : le nombre de controles annonce est le vrai
+  OK    test_tiroir_voix_libres.js : le nombre de controles annonce est le vrai
+  OK    test_bouton_moteur.js : le nombre de controles annonce est le vrai
+  OK    test_cache_audio.py : le nombre de controles annonce est le vrai
+  OK    test_cache_audio.js : le nombre de controles annonce est le vrai
+
+--- 15. Le sujet « Lire ecran verrouille » : la reserve « a bloc », ---
+        le lecteur du systeme, le lecteur integre, le collage, la ---
+        pause exterieure, et les tests cites (lances pour compter) ---
+  OK    le sujet s ouvre par un bloc « Aujourd hui »
+  OK    PREFETCH_MAX_AHEAD_CHARS_BURST : la valeur citee est celle du code
+  OK    PREFETCH_MAX_AHEAD_CHARS : la valeur citee est celle du code
+  OK    PREFETCH_CONCURRENCY : la valeur citee est celle du code
+  OK    _PAS_PARAGRAPHES : la valeur citee est celle du code
+  OK    _prechargementBurst : le drapeau de la reserve existe dans la page
+  OK    _prechargementBurst est nomme dans le sujet
+  OK    _pumpCourant : le crochet qui relance le remplissage existe dans la page
+  OK    _pumpCourant est nomme dans le sujet
+  OK    le garde-fou « hors lecture, rien ne se declenche » est dans le code
+  OK    le lecteur systeme declare huit actions
+  OK    chaque action du lecteur systeme est nommee dans le sujet
+  OK    la page envoie sa progression au lecteur systeme
+  OK    la position envoyee est BORNEE et PROTEGEE
+  OK    la couverture du lecteur systeme est en URL absolue
+  OK    le lecteur integre porte sept telecommandes
+  OK    le sujet annonce sept boutons
+  OK    la barre de progression est la porte d entree du lecteur
+  OK    #lecteur-modal existe dans la page et est nomme par le sujet
+  OK    #tts-progress-row existe dans la page et est nomme par le sujet
+  OK    #tts-progress-ouvrir existe dans la page et est nomme par le sujet
+  OK    _collerWav : le collage en un seul morceau existe
+  OK    _collerWav est nomme dans le sujet
+  OK    _blobSilence : le silence de la pause entre paragraphes existe
+  OK    _blobSilence est nomme dans le sujet
+  OK    _dureeWav : la duree calculee existe
+  OK    _dureeWav est nomme dans le sujet
+  OK    _enteteDeBlob : la lecture du debut du fichier existe
+  OK    _enteteDeBlob est nomme dans le sujet
+  OK    _playBlob : la lecture phrase par phrase (le filet) existe
+  OK    _playBlob est nomme dans le sujet
+  OK    l en-tete de blob transmet la taille REELLE du fichier
+  OK    l ecouteur de pause exterieure est pose par le collage
+  OK    la boucle de lecture rend la main sur une pause
+  OK    le lecteur du telephone est remis en pause
+  OK    test_lecteur_media.js : le nombre de controles annonce est le vrai
+  OK    test_pause_casque.js : le nombre de controles annonce est le vrai
+  OK    test_collage_wav.js : le nombre de controles annonce est le vrai
+  OK    test_ids_ecran.py, section « 3 sexies » : le compte annonce est le vrai
+  ECART test_ids_ecran.py, fichier entier : le compte annonce est le vrai
+        le fichier execute 190 controles ; le sujet annonce 187
+
+--- 16. Le sujet « Rognage des silences de bord » : les marges --------
+        d Edge, le rognage des services XTTS et NeuTTS, la respiration -
+        de Kyutai, Pocket, la cle du cache, les tests cites ---
+  OK    le sujet s ouvre par un bloc « Aujourd hui »
+  OK    audio_trim.py rogne a -45 dB, et le sujet le dit
+  OK    la marge de tete citee est celle du filtre
+  OK    la marge de queue citee est celle du filtre
+  OK    le rognage d Edge est applique avant la mise en cache
+  OK    le sujet nomme la fonction qui rogne cote Edge
+  OK    SILENCE_QUEUE_S : la valeur citee est celle du service
+  OK    SEUIL_SON : la valeur citee est celle du service
+  OK    SILENCE_PHRASE_S : la valeur citee est celle du service
+  OK    les blocs d analyse de 20 ms sont ceux du service
+  OK    SEUIL_SILENCE_LONG_S est nommee dans le sujet
+  OK    RESIDU_MAX_S est nommee dans le sujet
+  OK    TOKENS_MINIMUM est nommee dans le sujet
+  OK    TOKENS_PLAFOND est nommee dans le sujet
+  OK    la borne d un morceau de 19 caracteres est bien 3,04 s
+  OK    la borne d un morceau de 250 caracteres est bien 32,7 s
+  OK    le plancher de jetons vaut bien ~1 s
+  OK    le plafond de jetons vaut bien ~38 s
+  OK    neutts_service/servir_neutts.py porte rogner_queue
+  OK    rogner_queue est nommee dans le sujet
+  OK    neutts_service/servir_neutts.py porte rogner_a_duree
+  OK    rogner_a_duree est nommee dans le sujet
+  OK    neutts_service/servir_neutts.py porte duree_max_derivee
+  OK    duree_max_derivee est nommee dans le sujet
+  OK    la marge de queue de NeuTTS est bien celle d Edge (0,25 s)
+  OK    SILENCE_QUEUE_S de Kyutai vaut 0 par defaut
+  OK    le sujet dit que la respiration de Kyutai vaut 0
+  OK    NIVEAU_MINI de Pocket : la valeur citee est celle du service
+  OK    ESSAIS_MAX de Pocket : la valeur citee est celle du service
+  OK    la version de cache citee est celle du code
+  OK    le rognage n entre pas dans la cle du cache
+  OK    le sujet previent que le cache garde l ancien rendu
+  OK    test_rogner_queue_xtts.py : le nombre de controles annonce est le vrai
+  OK    test_borne_babil_xtts.py : le nombre de controles annonce est le vrai
+  OK    test_rogner_babil_xtts.py : le nombre de controles annonce est le vrai
+  OK    test_neutts_service.py : le nombre de controles annonce est le vrai
+  OK    le sujet dit vrai sur le lanceur
+  OK    l outil cite xtts_service/_mesurer_bords_xtts.py existe
+  OK    l outil cite test_voix/_inspecter_phrase_xtts.py existe
+  OK    l outil cite test_voix/_tracer_phrase_cache.py existe
+  OK    l outil cite test_voix/_chercher_babil_cache.py existe
+  OK    l outil cite test_voix/_mesurer_phrases_courtes.py existe
+  OK    l outil cite test_voix/ecoute_babil existe
+
+==========================================================================
+ 1 ecart(s) a lire -- aucune ecriture, aucun fichier modifie
+==========================================================================

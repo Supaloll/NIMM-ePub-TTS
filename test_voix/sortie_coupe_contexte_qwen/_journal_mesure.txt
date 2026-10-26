@@ -1,0 +1,39 @@
+
+==============================================================================
+LA COUPE « CONTEXTE + PHRASE » SUR UN VRAI CHAPITRE
+==============================================================================
+  moteur : qwentts.cpp (0.6B base Q8_0) -- carte graphique
+  voix   : 1770_1028_000036-0002
+  source : livre 28, chapitre 20 -- 75 phrases disponibles
+  regle  : silence franc >= 0.25 s, coupe 0.06 s avant son debut
+  whisper: modele « base » charge
+
+  03  silence 0.52 s | coupe 1.90 s | PAROLE 5.10 s contre 6.76 s seule | debut 6/6  (4.4 s)
+  04  silence 0.30 s | coupe 1.98 s | PAROLE 0.70 s contre 0.74 s seule | debut 2/2  (1.8 s)
+  06  silence 0.32 s | coupe 1.98 s | PAROLE 2.30 s contre 2.14 s seule | debut 4/4  (2.5 s)
+  07  silence 0.90 s | coupe 1.66 s | PAROLE 2.54 s contre 2.50 s seule | debut 3/3  (2.6 s)
+  09  silence 0.58 s | coupe 1.64 s | PAROLE 2.20 s contre 2.84 s seule | debut 4/6 | MANQUE saloperie, balai  (2.5 s)
+  10  silence 0.28 s | coupe 1.34 s | PAROLE 4.50 s contre 4.20 s seule | debut 6/6  (3.5 s)
+  11  silence 0.42 s | coupe 1.58 s | PAROLE 1.50 s contre 1.74 s seule | debut 2/2  (2.1 s)
+  12  REPLI : aucun silence franc apres le contexte
+  13  silence 0.48 s | coupe 1.88 s | PAROLE 8.30 s contre 8.84 s seule | debut 4/6 | MANQUE j'ai, bouclé  (6.0 s)
+  14  silence 0.62 s | coupe 1.36 s | PAROLE 3.84 s contre 3.82 s seule | debut 4/6 | MANQUE valait, d'honnête  (3.3 s)
+  16  silence 0.68 s | coupe 2.62 s | PAROLE 2.84 s contre 2.94 s seule | debut 5/5  (3.2 s)
+  17  REPLI : aucun silence franc apres le contexte
+  18  silence 0.48 s | coupe 1.68 s | PAROLE 0.86 s contre 1.24 s seule | debut 2/2  (1.7 s)
+  19  silence 0.58 s | coupe 1.90 s | PAROLE 1.72 s contre 1.88 s seule | debut 1/1  (2.2 s)
+  20  silence 0.44 s | coupe 2.42 s | PAROLE 1.64 s contre 1.66 s seule | debut 3/3  (2.3 s)
+  21  silence 0.68 s | coupe 1.88 s | PAROLE 1.00 s contre 0.86 s seule | debut 1/1  (1.8 s)
+  23  silence 0.72 s | coupe 2.54 s | PAROLE 4.68 s contre 4.64 s seule | debut 6/6  (3.7 s)
+  24  silence 0.56 s | coupe 1.74 s | PAROLE 6.26 s contre 6.68 s seule | debut 5/6 | MANQUE cachetée  (4.6 s)
+  25  silence 0.56 s | coupe 1.68 s | PAROLE 1.66 s contre 1.76 s seule | debut 5/5  (2.1 s)
+  27  silence 0.68 s | coupe 2.80 s | PAROLE 6.78 s contre 6.54 s seule | debut 5/6 | MANQUE vêtu  (4.9 s)
+  28  REPLI : aucun silence franc apres le contexte
+  29  silence 0.64 s | coupe 2.40 s | PAROLE 7.46 s contre 7.14 s seule | debut 3/6 | MANQUE épaisses, m'évoquait, trop  (5.0 s)
+  30  silence 0.44 s | coupe 1.06 s | PAROLE 7.22 s contre 6.60 s seule | debut 5/6 | MANQUE cinglé  (4.5 s)
+  31  silence 0.64 s | coupe 2.20 s | PAROLE 1.12 s contre 1.00 s seule | debut 2/2  (2.0 s)
+  32  silence 0.50 s | coupe 1.74 s | PAROLE 1.50 s contre 1.60 s seule | debut 4/4  (2.1 s)
+
+==============================================================================
+RAPPORT ECRIT : G:\NIMM ePub\test_voix\sortie_coupe_contexte_qwen\RAPPORT_COUPE.txt
+==============================================================================

@@ -60,13 +60,34 @@ Variables : NIMM_QWENTTS_PORT (8086), _HOST, _VOIX, _LANGUE (french),
             _MODELES (q4 ; « q8 » force les anciens GGUF, cote processeur),
             _MOTEUR (cpu ; « gpu » = la carte, avec repli processeur),
             _VARIANTE (Q4_K_M ; la quantification a charger sur la carte),
-            _TEMPERATURE (0.9 ; la « chaleur » du tirage, pour les essais)
+            _TEMPERATURE (0.9 ; la « chaleur » du tirage, pour les essais),
+            _GRAINE (-1 ; le tirage : -1 = aleatoire, comme avant),
+            _CONTEXTE (1 ; le contexte glissant -- « 0 » le remet en sommeil)
+
+LE CONTEXTE GLISSANT (26/10/2026) : le lecteur envoie les 3 derniers mots de la
+phrase precedente (`contexte`), le moteur lit « contexte + phrase » et ne livre
+que la phrase -- elle demarre « en cours de lecture » au lieu de repartir a
+froid. La coupe suit la regle eprouvee le 26/10 sur 25 phrases reelles (voir le
+bloc de constantes plus bas) ; au moindre doute, la phrase est refaite SANS
+contexte et l'etiquette `repli_contexte` le dit.
+
+Le champ « graine » du POST /tts (25/10/2026) : il permet de FIGER le tirage
+d'une requete precise, sans redemarrer le service. Ajoute pour le banc de
+CONTINUITE (`test_voix/_banc_qwen_continuite.py`) ; le lecteur, lui, n'envoie
+rien, donc rien ne change pour lui.
+
+Le champ « reference_audio » du POST /tts (25/10/2026) : un WAV (base64) que le
+moteur prend pour REFERENCE de voix au lieu de l'extrait du catalogue, avec son
+texte exact (`reference_texte`) et `garder_timbre` pour conserver le timbre
+canonique. C'est ce qui permet d'essayer « la phrase A sert de reference a la
+phrase B » (banc de continuite). Le lecteur ne l'envoie jamais.
 
 Licences : port et code **MIT**, modele et codec **Apache-2.0**, voix **CC BY
 4.0** (Kyutai + CML-TTS) : l'audio produit peut sortir de l'atelier, avec
 attribution (voir ATTRIBUTION.md).
 """
 
+import base64
 import inspect
 import io
 import json
@@ -201,6 +222,13 @@ MOTEUR_DEMANDE = (os.environ.get('NIMM_QWENTTS_MOTEUR', 'cpu')
 VARIANTE_DEMANDEE = (os.environ.get('NIMM_QWENTTS_VARIANTE', 'Q4_K_M')
                      or 'Q4_K_M').strip()
 TEMPERATURE = float(os.environ.get('NIMM_QWENTTS_TEMPERATURE', '0.9') or '0.9')
+# GRAINE du tirage (ajoutee le 25/10/2026). -1 = le defaut du moteur : chaque
+# phrase est tiree au hasard, et deux demandes du meme texte ne sonnent pas
+# pareil. C'est le comportement d'AVANT, et il ne bouge pas : le lecteur ne
+# demande rien, donc la graine reste -1. Le banc de continuite, lui, peut figer
+# la graine d'UNE requete (champ « graine » du POST /tts) pour entendre ce que
+# la variation aleatoire ajoute aux ruptures entre deux phrases.
+GRAINE = int(os.environ.get('NIMM_QWENTTS_GRAINE', '-1') or '-1')
 
 # Une phrase plus longue que ca est refusee : le lecteur n'en envoie jamais
 # d'aussi longues, et on ne laisse pas un texte enorme occuper le processeur.
@@ -298,11 +326,46 @@ def couper_en_deux(texte):
     coupe = min(candidats, key=lambda p: abs(p - milieu) + candidats[p])
     return texte[:coupe].strip(), texte[coupe:].strip()
 
+# ============================================================
+# LE CONTEXTE GLISSANT (26/10/2026) : la fin de la phrase precedente
+# ============================================================
+# CE QUE C'EST : le LECTEUR envoie les 3 derniers mots de la phrase precedente
+# (meme voix, meme paragraphe -- les regles validees pour Kyutai le 17/09/2026).
+# Le moteur lit « ces mots + la phrase », et on ne garde QUE la phrase : elle
+# demarre alors « en cours de lecture » au lieu de repartir a froid, ce qui
+# repond aux ruptures entendues par Laurent (« comme si la phrase etait lue avec
+# une intention differente »). Mesure du 26/10/2026 sur son banc : cette variante
+# est jugee « tres bien, fluide, rien a signaler ».
+#
+# POURQUOI PAS LE PRORATA DES CARACTERES : la mesure du meme jour, sur 25
+# phrases reelles d'un chapitre (`test_voix/_mesurer_coupe_contexte_qwen.py`),
+# a montre que cette estimation se trompe de **4 phrases sur 24** -- le moteur
+# pose 0,3 a 0,4 s de silence AU DEBUT de sa prise, et c'etait ce silence-la qui
+# etait pris pour la frontiere : la phrase commencait alors par la fin du
+# contexte (« encore entre nous. Et si elle avait... »). Avec la regle ci-dessous
+# (frontiere = fin du silence initial + temps de parole du contexte, et silence
+# franc de 0,25 s au moins), **0 residu sur 22**.
+#
+# ET SI LA COUPE N'EST PAS SURE : on ne coupe pas. La phrase est refaite SANS
+# contexte dans le meme appel (le comportement d'avant), et l'etiquette
+# `repli_contexte` le dit. 3 fois sur 25 dans la mesure.
+CONTEXTE_ACTIF = os.environ.get('NIMM_QWEN_CONTEXTE', '1') != '0'
+SEUIL_SILENCE_FRONTIERE = 0.25   # s : un vrai silence de fin de phrase
+MARGE_FIN_COUPE_S = 0.06         # on coupe 60 ms AVANT la fin de ce silence
+PLANCHER_CONTEXTE = 0.55         # le contexte doit avoir eu le temps d'etre dit
+MARGE_RECHERCHE_S = 0.40
+TOLERANCE_CONTEXTE = 0.60
+VITESSE_MOTEUR = 18.5            # caracteres/s -- mesure du 26/10/2026
+PAS_SILENCE_S = 0.02             # tranches de 20 ms
+SEUIL_SILENCE_RELATIF = 0.02     # un silence : moins de 2 % du pic
+SILENCE_MINI_S = 0.06            # en dessous, c'est une occlusion, pas une pause
+TOLERANCE_BORD_S = 0.08          # un silence « de tete » commence a zero
+
 _moteur = None                   # le moteur, charge une fois
 _voix_cache = {}                 # identifiant de voix -> (chemin WAV, texte)
 _empreintes = {}                 # identifiant -> empreinte (timbre + codes ICL)
 _verrou = threading.Lock()       # une seule generation a la fois
-_contexte_signale = False        # le champ « contexte » a-t-il ete signale ?
+_contexte_signale = False        # le contexte desactive a-t-il ete signale ?
 _infos = {
     "pret": False,
     "moteur": "qwentts.cpp (%s)" % NOM_MODELE,
@@ -311,6 +374,8 @@ _infos = {
     "repli": False,
     "repli_raison": "",
     "temperature": TEMPERATURE,
+    "graine": GRAINE,
+    "contexte": CONTEXTE_ACTIF,
     "langue": LANGUE,
     "codec_fils": CODEC_FILS,
     "frames": FRAMES,
@@ -587,7 +652,8 @@ def _empreinte(identifiant):
 # LA GENERATION D'UNE PHRASE
 # ============================================================
 
-def _une_prise(texte, spk, codes, texte_reference, plafond):
+def _une_prise(texte, spk, codes, texte_reference, plafond, graine=None,
+               temperature=None):
     """UNE generation en flux, avec le plafond d'images PASSE au moteur.
 
     POURQUOI LE FLUX : c'est le mode le plus rapide du moteur (mesure du
@@ -597,6 +663,10 @@ def _une_prise(texte, spk, codes, texte_reference, plafond):
     `max_new_tokens` BORNE la generation : c'est ce qui empeche une DERIVE de
     courir jusqu'aux 2048 images du moteur (163,84 s). `temperature` est la
     « chaleur » du tirage (0,9 par defaut), reglable pour les essais.
+
+    `graine` (25/10/2026) : None = la graine du service (`GRAINE`, -1 par
+    defaut = aleatoire, le comportement d'avant). Le banc de continuite la fige
+    pour comparer deux variantes a tirage egal.
     """
     import numpy as np
 
@@ -605,11 +675,184 @@ def _une_prise(texte, spk, codes, texte_reference, plafond):
     for bloc, taux in _moteur.stream(
             text=texte, lang=LANGUE, ref_spk_emb=spk, ref_codes=codes,
             ref_text=texte_reference, max_new_tokens=plafond,
-            temperature=TEMPERATURE):
+            temperature=(TEMPERATURE if temperature is None
+                         else float(temperature)),
+            seed=(GRAINE if graine is None else int(graine))):
         morceaux.append(bloc)
     if not morceaux:
         return np.zeros(0, dtype=np.float32), taux
     return np.concatenate(morceaux), taux
+
+
+def _samples_24k(octets):
+    """Un WAV recu (octets) -> mono 24 kHz en float32 entre -1 et 1.
+
+    Sert a la REFERENCE envoyee par un client (banc de continuite, 25/10/2026) :
+    le moteur ne sait prendre qu'un tableau d'echantillons, pas un fichier.
+    Meme exigence que `_audio_24k` : 16 bits, et 24 000 Hz (ce que le moteur
+    rend toujours, donc ce que le banc lui renvoie tel quel).
+    """
+    import numpy as np
+
+    with wave.open(io.BytesIO(octets), 'rb') as fichier:
+        canaux = fichier.getnchannels()
+        largeur = fichier.getsampwidth()
+        frequence = fichier.getframerate()
+        brut = fichier.readframes(fichier.getnframes())
+    if largeur != 2:
+        raise ValueError('reference : WAV non 16 bits (%d octets/echantillon)'
+                         % largeur)
+    if frequence != 24000:
+        raise ValueError('reference : WAV en %d Hz, or le moteur attend 24 000'
+                         % frequence)
+    donnees = np.frombuffer(brut, dtype=np.int16).astype(np.float32)
+    if canaux > 1:
+        donnees = donnees.reshape(-1, canaux).mean(axis=1)
+    return donnees / 32768.0
+
+
+def _reference_du_client(reference, spk_voix, mesures=None):
+    """L'empreinte d'un audio ENVOYE PAR LE CLIENT (banc de continuite).
+
+    POURQUOI CE DETOUR : le moteur n'a AUCUNE entree « continue apres cet
+    audio ». Sa seule entree audio est la REFERENCE DE CLONAGE (timbre + codes
+    ICL + le texte exact de l'audio). On peut donc lui donner la phrase A comme
+    reference pour qu'il enchaine sur B -- c'est l'essai du 25/10/2026 autour de
+    ce que Laurent decrit (« on lui donne la phrase A qu'il a generee, et il
+    fait la phrase B »).
+
+    `garder_timbre` : True = on garde le TIMBRE de la voix du catalogue et on ne
+    prend que les codes de l'audio fourni (parade a la derive du timbre quand
+    chaque phrase devient la reference de la suivante). False = l'empreinte
+    complete de l'audio fourni, comme un clonage ordinaire.
+
+    Le texte est OBLIGATOIRE : sans lui, le moteur clone en mode timbre seul et
+    la ressemblance baisse -- et un texte qui ne colle pas a l'audio fait
+    begayer le clone (constat des 9 voix du 19/10/2026).
+
+    L'appelant doit tenir le VERROU : `extract_voice_ref` touche le moteur.
+    Renvoie (spk, codes, texte_reference).
+    """
+    audio = (reference or {}).get('audio') or b''
+    texte = ((reference or {}).get('texte') or '').strip()
+    if not audio:
+        raise ValueError('reference_audio vide')
+    if not texte:
+        raise ValueError('reference_texte obligatoire avec reference_audio '
+                         '(le mode ICL exige le texte exact de l\'audio)')
+    debut = time.time()
+    empreinte = _moteur.extract_voice_ref(_samples_24k(audio))
+    calcul = time.time() - debut
+    if mesures is not None:
+        mesures['empreinte_s'] = calcul
+    print("  reference du client : empreinte en %.2f s%s"
+          % (calcul, ' (timbre du catalogue garde)' if reference.get('garder_timbre')
+             else ''), flush=True)
+    if reference.get('garder_timbre'):
+        return spk_voix, empreinte.ref_codes, texte
+    return empreinte.ref_spk_emb, empreinte.ref_codes, texte
+
+
+def _silences(sons, taux):
+    """[(debut_s, fin_s)] des silences francs du signal (tranches de 20 ms).
+
+    « Franc » = au moins `SILENCE_MINI_S` sous `SEUIL_SILENCE_RELATIF` fois le
+    pic. Meme detection que la mesure du 26/10/2026
+    (`test_voix/_mesurer_coupe_contexte_qwen.py`) : c'est elle qui a ete
+    eprouvee sur 25 phrases reelles.
+    """
+    import numpy as np
+
+    pas = max(1, int(PAS_SILENCE_S * taux))
+    nombre = len(sons) // pas
+    if nombre <= 0:
+        return []
+    blocs = np.abs(np.asarray(sons[:nombre * pas],
+                              dtype=np.float32)).reshape(nombre, pas)
+    energie = np.sqrt((blocs ** 2).mean(axis=1))
+    seuil = max(0.003, SEUIL_SILENCE_RELATIF * float(energie.max()))
+    muet = energie < seuil
+    trous = []
+    debut = None
+    for index, valeur in enumerate(muet):
+        if valeur and debut is None:
+            debut = index
+        elif not valeur and debut is not None:
+            if (index - debut) * pas / float(taux) >= SILENCE_MINI_S:
+                trous.append((debut * pas / float(taux),
+                              index * pas / float(taux)))
+            debut = None
+    if (debut is not None
+            and (nombre - debut) * pas / float(taux) >= SILENCE_MINI_S):
+        trous.append((debut * pas / float(taux), nombre * pas / float(taux)))
+    return trous
+
+
+def _coupe_du_contexte(sons, taux, contexte, phrase):
+    """Ou commencer la phrase dans « contexte + phrase » : (coupe_s, largeur).
+
+    LA FRONTIERE N'EST PAS UN PRORATA. On l'estime comme la **fin du silence
+    initial** (le moteur en pose souvent 0,3 a 0,4 s) **plus le temps qu'il faut
+    au contexte pour etre dit**. Et on n'accepte qu'un silence FRANC
+    (`SEUIL_SILENCE_FRONTIERE`) qui commence APRES que le contexte ait eu le
+    temps d'etre prononce -- sinon ce serait une pause a l'interieur du contexte.
+
+    La coupe tombe `MARGE_FIN_COUPE_S` AVANT la fin de ce silence : la partie
+    gardee commence par 60 ms de silence, jamais par une attaque de mot, et la
+    pause du lecteur (0,30 s) n'est pas rallongee.
+
+    Renvoie (None, 0.0) quand ce n'est pas sur : l'appelant refait alors la
+    phrase SANS contexte.
+    """
+    trous = _silences(sons, taux)
+    debut_parole = 0.0
+    if trous and trous[0][0] <= TOLERANCE_BORD_S:
+        debut_parole = trous[0][1]
+    parole_contexte = len(contexte) / VITESSE_MOTEUR
+    position = debut_parole + parole_contexte
+    marge = max(MARGE_RECHERCHE_S, TOLERANCE_CONTEXTE * parole_contexte)
+    plancher = debut_parole + PLANCHER_CONTEXTE * parole_contexte
+    attendue = len(phrase) / VITESSE_MOTEUR
+    candidats = [(debut, fin) for debut, fin in trous
+                 if fin - debut >= SEUIL_SILENCE_FRONTIERE
+                 and plancher <= debut <= position + marge
+                 and debut <= position + attendue]
+    if not candidats:
+        return None, 0.0
+    debut, fin = min(candidats, key=lambda t: abs(t[0] - position))
+    return fin - MARGE_FIN_COUPE_S, fin - debut
+
+
+def _essai_avec_contexte(texte, contexte, spk, codes, texte_reference, graine,
+                         temperature, etiquettes):
+    """La phrase AVEC son contexte, prete a livrer -- ou None (on refera sans).
+
+    Une prise. `None` veut dire : silence, derivee, ou aucune coupe sure. Dans
+    les trois cas la phrase est refaite SANS contexte par l'appelant, donc
+    l'auditeur entend le comportement d'avant, jamais un audio douteux.
+    """
+    import numpy as np
+
+    demande = (contexte + ' ' + texte).strip()
+    sons, taux = _une_prise(demande, spk, codes, texte_reference,
+                            plafond_pour(demande), graine=graine,
+                            temperature=temperature)
+    duree = len(sons) / float(taux) if taux else 0.0
+    if _est_vide(sons) or sortie_derivee(duree, demande):
+        print("  contexte : prise inutilisable (%.2f s) -- phrase refaite SANS "
+              "contexte" % duree, flush=True)
+        return None
+    coupe, largeur = _coupe_du_contexte(sons, taux, contexte, texte)
+    if coupe is None:
+        print("  contexte : aucun silence franc apres le contexte -- phrase "
+              "refaite SANS contexte", flush=True)
+        return None
+    sons = np.asarray(sons[int(coupe * taux):], dtype=np.float32)
+    duree = len(sons) / float(taux)
+    print("  contexte : coupe a %.2f s (silence de %.2f s) -> %.2f s gardees"
+          % (coupe, largeur, duree), flush=True)
+    return (_wav_depuis_pcm(sons, taux), duree, _vram_maintenant(),
+            etiquettes + "|contexte")
 
 
 def _vram_maintenant():
@@ -633,7 +876,8 @@ def _vram_maintenant():
         return None
 
 
-def generer_wav(texte, identifiant_voix):
+def generer_wav(texte, identifiant_voix, graine=None, temperature=None,
+                reference=None, mesures=None, contexte=''):
     """Genere une phrase : plafond d'images, reprise si vide, coupe en deux si derive.
 
     1. la phrase ENTIERE, avec le plafond d'images (proportionnel, borne a 540) :
@@ -641,6 +885,19 @@ def generer_wav(texte, identifiant_voix):
     2. le SILENCE PUR (pic < `SEUIL_SILENCE`) : une reprise a l'identique ;
     3. la DERIVE (la sortie atteint le plafond) : relance COUPEE EN DEUX MOITIES,
        recollées avec 0,10 s de silence.
+
+    `graine` et `temperature` (25/10/2026) : None = les reglages du service,
+    donc le comportement d'avant. Le banc de continuite s'en sert.
+    `reference` : {'audio': octets WAV, 'texte': str, 'garder_timbre': bool} --
+    la voix de reference devient cet audio au lieu de l'extrait du catalogue
+    (banc de continuite ; le lecteur ne l'envoie jamais).
+    `contexte` (26/10/2026) : la fin de la phrase precedente (3 mots, envoyes par
+    le LECTEUR). Le moteur lit « contexte + phrase » et on ne garde que la
+    phrase -- voir `_essai_avec_contexte`. Vide = comportement d'avant ; et si
+    la prise avec contexte n'est pas sure, on refait SANS (etiquette
+    `repli_contexte`).
+    `mesures` : dict facultatif, rempli avec le temps d'empreinte de la
+    reference (`empreinte_s`) -- c'est le cout de cette piste, a mesurer.
 
     Renvoie (octets WAV, duree, VRAM en Mo ou None, etiquettes de journal).
     """
@@ -655,13 +912,29 @@ def generer_wav(texte, identifiant_voix):
     with _verrou:
         spk, codes = _empreinte(identifiant_voix)
         _chemin, texte_reference = _voix_cache[identifiant_voix]
+        if reference:
+            spk, codes, texte_reference = _reference_du_client(
+                reference, spk, mesures)
+
+        # --- 0) LE CONTEXTE GLISSANT (26/10/2026) : on essaie d'abord « contexte
+        #        + phrase ». Au moindre doute (`None`), le chemin normal
+        #        ci-dessous s'applique -- exactement comme avant.
+        contexte = (contexte or '').strip() if CONTEXTE_ACTIF else ''
+        if contexte:
+            fait = _essai_avec_contexte(texte, contexte, spk, codes,
+                                        texte_reference, graine, temperature,
+                                        etiquettes)
+            if fait is not None:
+                return fait
+            etiquettes += "|repli_contexte"
         plafond = plafond_pour(texte)
 
         # --- 1) la phrase entiere, avec le plafond, et la reprise si silence
         taux = 24000
         sons = np.zeros(0, dtype=np.float32)
         for essai in range(REPRISES + 1):
-            sons, taux = _une_prise(texte, spk, codes, texte_reference, plafond)
+            sons, taux = _une_prise(texte, spk, codes, texte_reference, plafond,
+                                    graine=graine, temperature=temperature)
             if not _est_vide(sons):
                 if essai:
                     print("  phrase relancee (1re sortie vide)", flush=True)
@@ -684,7 +957,9 @@ def generer_wav(texte, identifiant_voix):
                 morceaux = []
                 for index, moitie in enumerate(moities, 1):
                     sous, taux = _une_prise(moitie, spk, codes, texte_reference,
-                                            plafond_pour(moitie))
+                                            plafond_pour(moitie),
+                                            graine=graine,
+                                            temperature=temperature)
                     sous_duree = len(sous) / float(taux) if taux else 0.0
                     if sortie_derivee(sous_duree, moitie):
                         print("  la moitie %d DERIVE aussi (%.2f s) : elle est "
@@ -718,7 +993,7 @@ class Repondeur(BaseHTTPRequestHandler):
 
     # --- reponses -------------------------------------------------
 
-    def _envoyer(self, code, contenu, type_contenu, etiquettes=""):
+    def _envoyer(self, code, contenu, type_contenu, etiquettes="", entetes=None):
         self.send_response(code)
         self.send_header("Content-Type", type_contenu)
         self.send_header("Content-Length", str(len(contenu)))
@@ -729,6 +1004,11 @@ class Repondeur(BaseHTTPRequestHandler):
         # sans lire le journal. Le lecteur de NIMM ePub IGNORE cet en-tete.
         if etiquettes:
             self.send_header("X-NIMM-Etiquettes", etiquettes.strip("|"))
+        # En-tetes de MESURE (25/10/2026, banc de continuite) : par exemple
+        # `X-NIMM-Empreinte` = le temps passe a calculer l'empreinte de la
+        # reference envoyee. Le lecteur les ignore.
+        for nom, valeur in (entetes or {}).items():
+            self.send_header(nom, valeur)
         self.end_headers()
         self.wfile.write(contenu)
 
@@ -805,18 +1085,51 @@ class Repondeur(BaseHTTPRequestHandler):
             self._envoyer_json(503, {"erreur": "moteur en cours de chargement"})
             return
 
-        # Le « contexte glissant » du service Kyutai (fin de la phrase precedente)
-        # n'a pas d'equivalent ici : on l'IGNORE, mais on le DIT une fois -- un
-        # silence ferait croire que le reglage fonctionne encore.
+        # LE CONTEXTE GLISSANT (26/10/2026) : il est maintenant UTILISE -- voir
+        # `_essai_avec_contexte`. Le lecteur l'envoie deja, avec les regles
+        # validees le 17/09/2026 (meme voix, meme paragraphe, 3 derniers mots).
+        # `NIMM_QWEN_CONTEXTE=0` le remet en sommeil sans toucher au code.
+        contexte = (demande.get("contexte") or "").strip()
         global _contexte_signale
-        if demande.get("contexte") and not _contexte_signale:
+        if contexte and not CONTEXTE_ACTIF and not _contexte_signale:
             _contexte_signale = True
-            print("NOTE : champ « contexte » recu et ignore -- ce moteur n'a pas "
-                  "ce reglage.", flush=True)
+            print("NOTE : champ « contexte » recu, mais NIMM_QWEN_CONTEXTE=0 : "
+                  "il est ignore.", flush=True)
 
+        # --- les reglages d'ESSAI (25/10/2026, banc de continuite) ---------
+        # Rien de tout cela n'est envoye par le lecteur : quand les champs sont
+        # absents, on retombe exactement sur le comportement d'avant.
+        try:
+            graine = (None if demande.get("graine") in (None, "")
+                      else int(demande.get("graine")))
+            temperature = (None if demande.get("temperature") in (None, "")
+                           else float(demande.get("temperature")))
+        except (TypeError, ValueError):
+            self._envoyer_json(400, {"erreur": "graine ou temperature illisible"})
+            return
+        if temperature is not None and not 0.01 <= temperature <= 2.0:
+            self._envoyer_json(400, {"erreur": "temperature hors limites"})
+            return
+
+        reference = None
+        if demande.get("reference_audio"):
+            try:
+                reference = {
+                    "audio": base64.b64decode(demande.get("reference_audio")),
+                    "texte": demande.get("reference_texte") or "",
+                    "garder_timbre": bool(demande.get("garder_timbre")),
+                }
+            except Exception:
+                self._envoyer_json(400, {"erreur": "reference_audio "
+                                                  "illisible (base64 attendu)"})
+                return
+
+        mesures = {}
         debut = time.time()
         try:
-            wav, duree, vram, etiquettes = generer_wav(texte, voix)
+            wav, duree, vram, etiquettes = generer_wav(
+                texte, voix, graine=graine, temperature=temperature,
+                reference=reference, mesures=mesures, contexte=contexte)
         except ValueError as erreur:
             self._envoyer_json(400, {"erreur": str(erreur)})
             return
@@ -825,6 +1138,17 @@ class Repondeur(BaseHTTPRequestHandler):
             self._envoyer_json(500, {"erreur": "generation impossible : %s"
                                               % erreur})
             return
+
+        # Les reglages d'essai sont rappeles DANS les etiquettes : l'outil qui
+        # interroge le service sait ainsi ce qu'il a reellement obtenu.
+        if graine is not None:
+            etiquettes += "|graine%d" % graine
+        if temperature is not None:
+            etiquettes += "|t%.2f" % temperature
+        if reference:
+            etiquettes += "|ref_audio"
+            if reference.get("garder_timbre"):
+                etiquettes += "_timbre_canonique"
 
         calcul = time.time() - debut
         # Le RAPPORT AU TEMPS REEL est le chiffre qui dit si le moteur tient sur
@@ -836,7 +1160,10 @@ class Repondeur(BaseHTTPRequestHandler):
                  ("  | VRAM %d Mo" % vram) if vram else "",
                  ("  | %s" % etiquettes.strip("|")) if etiquettes else ""),
               flush=True)
-        self._envoyer(200, wav, "audio/wav", etiquettes)
+        entetes = {}
+        if "empreinte_s" in mesures:
+            entetes["X-NIMM-Empreinte"] = "%.2f" % mesures["empreinte_s"]
+        self._envoyer(200, wav, "audio/wav", etiquettes, entetes)
 
     # --- journal lisible ------------------------------------------
 
@@ -910,6 +1237,11 @@ def main():
     print("demande  : moteur %s | variante carte %s | temperature %.2f"
           "  (repli processeur automatique)"
           % (MOTEUR_DEMANDE, VARIANTE_DEMANDEE, TEMPERATURE))
+    print("tirage   : graine %d (%s)"
+          % (GRAINE, "aleatoire" if GRAINE < 0 else "FIGEE"))
+    print("contexte : %s"
+          % ("ACTIF (fin de la phrase precedente, coupee au silence)"
+             if CONTEXTE_ACTIF else "desactive (NIMM_QWEN_CONTEXTE=0)"))
     print("prechauffage des empreintes : %s" % ("oui" if PRECHAUFFE else "non"))
     print("")
 

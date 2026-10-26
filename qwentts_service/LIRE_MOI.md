@@ -285,6 +285,66 @@ Le service porte désormais le **même garde-fou que NeuTTS**
 un **faux moteur** (aucun modèle chargé, aucun calcul), et vérifie les trois
 comportements — phrase normale intacte, dérive relancée, dérive rognée.
 
+## Depuis le 25/10/2026 : trois champs d'ESSAI dans `/tts` (banc de continuité)
+
+Laurent entend des **ruptures entre les phrases** (« comme si la phrase était
+lue avec une intention différente »). Le banc
+`test_voix\ECOUTER_LA_CONTINUITE_QWEN.bat` compare **six façons** de demander les
+mêmes phrases ; pour deux d'entre elles, le service sait maintenant faire deux
+choses de plus **sur demande** :
+
+| Champ (JSON, facultatif) | Ce qu'il fait |
+|---|---|
+| `graine` | **fige le tirage** d'UNE requête (entier). Absent ou `-1` = aléatoire, exactement comme avant. `NIMM_QWENTTS_GRAINE` règle la valeur par défaut du service |
+| `temperature` | force la « chaleur » du tirage pour une requête (0,9 par défaut). Bornée à 0,01–2,0 |
+| `reference_audio` + `reference_texte` + `garder_timbre` | la **voix de référence devient cet audio** (WAV base64, 24 kHz, 16 bits) au lieu de l'extrait du catalogue. `reference_texte` est **obligatoire** (mode ICL : sans le texte exact, le clone baisse et peut **bégayer**) ; `garder_timbre: true` conserve le **timbre** du catalogue et ne prend que les **codes** de l'audio fourni |
+
+**Le lecteur n'envoie jamais rien de tout cela** : quand les champs sont absents,
+le comportement est **rigoureusement celui d'avant** (vérifié à froid par
+`test_voix\test_garde_fou_derive_qwentts.py`, sections 5 à 7 — dont un passage
+par le **vrai serveur HTTP**).
+
+**Repère de version** : `/sante` publie désormais `graine`. Le banc **refuse** de
+partir si ce champ manque, car un service plus ancien **ignorerait ces champs en
+silence** — il mesurerait autre chose que ce qu'il croit.
+
+Le coût du ré-encodage d'une référence revient dans l'en-tête
+**`X-NIMM-Empreinte`** (secondes), et les réglages d'essai sont rappelés dans
+les étiquettes (`graine1234`, `t0.60`, `ref_audio`). Les deux sont **ignorés par
+le lecteur**.
+
+## Depuis le 26/10/2026 : le CONTEXTE GLISSANT (la fin de la phrase précédente)
+
+Laurent entendait des **ruptures entre les phrases** (« comme si la phrase était
+lue avec une intention différente »). La réponse retenue, éprouvée à son oreille
+le 25/10 : le service reçoit les **3 derniers mots de la phrase précédente**
+(`contexte`, que le lecteur envoyait déjà pour Kyutai) et lit **« contexte +
+phrase »** — puis **ne livre que la phrase**, coupée dans un silence. Elle
+démarre alors « en cours de lecture » au lieu de repartir à froid.
+
+**La coupe est le point sensible**, et elle a sa propre mesure
+(`test_voix\_mesurer_coupe_contexte_qwen.py`, 25 phrases réelles d'un chapitre) :
+
+| | Estimation « au prorata des caractères » | Règle en service depuis le 26/10 |
+|---|---|---|
+| Phrases qui commencent par la fin du contexte | **4 sur 24** | **0 sur 22** |
+| Replis (coupe non sûre → phrase refaite sans contexte) | 1 | 3 (sûrs) |
+
+La règle est donc : **frontière = fin du silence initial + le temps qu'il faut au
+contexte pour être dit** (le moteur pose 0,3 à 0,4 s de silence au début, et c'est
+ce silence qui trompait le prorata), **silence franc de 0,25 s au moins**, et on
+coupe **60 ms avant la fin** de ce silence (la partie gardée commence par un peu
+de silence, jamais par une attaque de mot — et la pause de 0,30 s du lecteur
+n'est pas rallongée). Au moindre doute : **la phrase est refaite sans contexte**
+dans le même appel, et l'étiquette `repli_contexte` le dit. **Jamais** d'audio
+douteux.
+
+Ce que ça donne à l'ouverture du service : une ligne `contexte : ACTIF`.
+`NIMM_QWEN_CONTEXTE=0` **remet le comportement d'avant** (le champ est ignoré)
+sans toucher au code. Côté lecteur, le contexte **entre dans la clé du cache**
+(`modules/tts.py`) : la même phrase après un autre contexte est un autre audio,
+et les clés existantes ne changent pas (le cache n'a pas eu à être vidé).
+
 ## Les fichiers
 
 - `servir_qwentts_cpp.py` — le service (contrat `/sante`, `/voix`, `/tts`,

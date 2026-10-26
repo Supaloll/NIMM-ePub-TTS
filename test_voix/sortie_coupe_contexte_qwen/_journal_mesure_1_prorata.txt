@@ -1,0 +1,39 @@
+
+==============================================================================
+LA COUPE « CONTEXTE + PHRASE » SUR UN VRAI CHAPITRE
+==============================================================================
+  moteur : qwentts.cpp (0.6B base Q8_0) -- carte graphique
+  voix   : 1770_1028_000036-0002
+  source : livre 28, chapitre 20 -- 75 phrases disponibles
+  regle  : silence franc >= 0.25 s, coupe 0.06 s avant son debut
+  whisper: modele « base » charge
+
+  03  silence 0.50 s | coupe 2.28 s | gardee 5.80 s contre 6.08 s seule | debut 6/6  (4.7 s)
+  04  silence 0.32 s | coupe 1.86 s | gardee 1.26 s contre 1.12 s seule | debut 2/2  (1.7 s)
+  06  silence 0.42 s | coupe 1.76 s | gardee 2.40 s contre 3.52 s seule | debut 5/5  (2.5 s)
+  07  silence 0.56 s | coupe 1.82 s | gardee 2.90 s contre 3.04 s seule | debut 4/4  (2.5 s)
+  09  silence 0.48 s | coupe 2.00 s | gardee 2.88 s contre 3.04 s seule | debut 4/6 | MANQUE saloperie, balai  (2.6 s)
+  10  silence 0.38 s | coupe 0.32 s | gardee 5.84 s contre 4.88 s seule | debut 6/6 | RESIDU encore, entre, nous  (3.5 s)
+  11  silence 0.52 s | coupe 1.20 s | gardee 1.76 s contre 1.84 s seule | debut 0/2 | MANQUE c'était, envisageable  (1.9 s)
+  12  silence 1.02 s | coupe 0.96 s | gardee 9.60 s contre 7.84 s seule | debut 5/6 | RESIDU envisageable | MANQUE saurait  (5.2 s)
+  13  silence 0.36 s | coupe 1.54 s | gardee 7.90 s contre 9.84 s seule | debut 4/6 | MANQUE j'ai, bouclé  (5.7 s)
+  14  silence 0.46 s | coupe 1.74 s | gardee 4.74 s contre 4.88 s seule | debut 4/6 | MANQUE valait, d'honnête  (3.7 s)
+  16  silence 0.72 s | coupe 2.16 s | gardee 2.56 s contre 3.76 s seule | debut 5/5  (2.8 s)
+  17  silence 0.66 s | coupe 2.30 s | gardee 6.18 s contre 5.68 s seule | debut 6/6  (4.1 s)
+  18  silence 0.58 s | coupe 2.28 s | gardee 1.24 s contre 1.12 s seule | debut 3/3  (1.8 s)
+  19  silence 0.44 s | coupe 1.72 s | gardee 1.72 s contre 2.80 s seule | debut 2/2  (2.1 s)
+  20  silence 0.38 s | coupe 2.42 s | gardee 1.50 s contre 2.16 s seule | debut 3/3  (2.2 s)
+  21  silence 0.58 s | coupe 1.58 s | gardee 1.22 s contre 2.00 s seule | debut 1/2 | MANQUE sadie  (1.9 s)
+  23  silence 0.48 s | coupe 2.36 s | gardee 4.44 s contre 6.48 s seule | debut 5/6 | MANQUE dessous  (3.9 s)
+  24  silence 0.54 s | coupe 0.48 s | gardee 8.00 s contre 7.28 s seule | debut 5/6 | RESIDU numéro, téléphone | MANQUE benbrook  (4.6 s)
+  25  silence 0.58 s | coupe 0.52 s | gardee 3.48 s contre 2.16 s seule | debut 6/6  (2.3 s)
+  27  silence 0.26 s | coupe 3.14 s | gardee 6.30 s contre 6.96 s seule | debut 2/6 | MANQUE l'une, mohrenschildt, vêtu, d'un  (4.6 s)
+  28  silence 0.50 s | coupe 0.44 s | gardee 9.16 s contre 8.56 s seule | debut 3/6 | RESIDU poitrine | MANQUE peignés, dégageant, front  (5.5 s)
+  29  silence 0.34 s | coupe 2.24 s | gardee 7.68 s contre 8.24 s seule | debut 3/6 | MANQUE épaisses, m'évoquait, bébé  (5.7 s)
+  30  silence 0.64 s | coupe 1.40 s | gardee 7.16 s contre 7.52 s seule | debut 4/6 | MANQUE indice, cinglé  (4.5 s)
+  31  silence 0.48 s | coupe 1.92 s | gardee 1.20 s contre 1.76 s seule | debut 2/2  (1.8 s)
+  32  REPLI : aucun silence franc dans l enveloppe
+
+==============================================================================
+RAPPORT ECRIT : G:\NIMM ePub\test_voix\sortie_coupe_contexte_qwen\RAPPORT_COUPE.txt
+==============================================================================

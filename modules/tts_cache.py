@@ -183,9 +183,30 @@ _written_since_purge = 0     # octets ecrits depuis la derniere mesure/purge
 #       du cache : sans cette montee, les repliques deja lues par les figurants
 #       seraient resservies avec l'ANCIENNE voix. Onzieme application de la
 #       lecon du 17/09/2026.
-VERSION_CACHE = 25
-def _hash_key(text, voice, rate, pitch):
-    """Cle de cache : hash de la VERSION, des parametres reels de la synthese."""
+#       24 -> 25 (03/10/2026) : les 35 references KYUTAI ont ete REMPLACEES
+#       (bords rognes) et 8 textes corriges. Le commentaire de cette montee
+#       manquait ici ; il est remis le 24/10/2026, d'apres le JOURNAL du
+#       03/10/2026. Douzieme application de la lecon du 17/09/2026.
+#
+#       25 -> 26 (24/10/2026) : la reference de la voix HOLLANDE a ete
+#       DEBRUITEE (DeepFilterNet seul, sans egalisation), marge voix/fond
+#       25,5 dB -> 72,9 dB. Le moteur recopie l'extrait de reference a chaque
+#       phrase : sans cette montee, toutes les phrases deja lues avec cette
+#       voix resserviraient le SOUFFLE que Laurent a entendu. Son verdict sur
+#       l'essai A/B : "voix_nette est ok pour moi, je n'entends plus de
+#       souffle". Copie d'origine (intacte) :
+#       `qwen_tts_service/voix/Hollande_reference.wav.bak_avant_souffle_20261024`.
+#       Treizieme application de la lecon du 17/09/2026.
+VERSION_CACHE = 26
+def _hash_key(text, voice, rate, pitch, extra=""):
+    """Cle de cache : hash de la VERSION, des parametres reels de la synthese.
+
+    `extra` (26/10/2026) : une cle SUPLEMENTAIRE, vide par defaut. Elle sert au
+    CONTEXTE GLISSANT de Qwen : la meme phrase apres un autre contexte est un
+    autre audio, donc un autre fichier. Vide (le cas de tous les autres
+    moteurs), elle ne change RIEN aux cles existantes -- le cache n'a donc pas
+    eu a etre vide.
+    """
     h = hashlib.sha256()
     h.update(("v%d" % VERSION_CACHE).encode("utf-8"))
     h.update(b"\x00")
@@ -196,6 +217,9 @@ def _hash_key(text, voice, rate, pitch):
     h.update(rate.encode("utf-8"))
     h.update(b"\x00")
     h.update(pitch.encode("utf-8"))
+    if extra:
+        h.update(b"\x00")
+        h.update(extra.encode("utf-8"))
     return h.hexdigest()
 
 
@@ -240,9 +264,9 @@ def _purge_if_needed():
     _written_since_purge = 0
 
 
-def get_audio(text, voice, rate, pitch, ext):
+def get_audio(text, voice, rate, pitch, ext, extra=""):
     """Renvoie les octets audio en cache, ou None si absent / illisible."""
-    path = CACHE_DIR / f"{_hash_key(text, voice, rate, pitch)}.{ext}"
+    path = CACHE_DIR / f"{_hash_key(text, voice, rate, pitch, extra)}.{ext}"
     try:
         if path.is_file():
             return path.read_bytes()
@@ -311,12 +335,12 @@ def purger() -> dict:
     return {"ok": True, "fichiers_supprimes": supprimes, "octets_liberes": liberes}
 
 
-def put_audio(text, voice, rate, pitch, ext, data):
+def put_audio(text, voice, rate, pitch, ext, data, extra=""):
     """Ecrit l'audio dans le cache (ecriture atomique, purge si quota plein)."""
     global _written_since_purge
     if not data:
         return
-    key = _hash_key(text, voice, rate, pitch)
+    key = _hash_key(text, voice, rate, pitch, extra)
     with _lock:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         _purge_if_needed()
