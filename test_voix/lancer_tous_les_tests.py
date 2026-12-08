@@ -48,6 +48,13 @@ TESTS_PY = [
     "test_pas_de_secrets.py", "test_reparer_moteurs.py",
     "test_prononciation_kokoro.py", "test_bascule_moteur.py",
     "test_start_moteur.py", "test_decoupage_phrases.py",
+    # Ajoute le 18/11/2026 : le RECOLLAGE des petits morceaux (guillemet fermant
+    # isole, « 1. », « Va. », « Il… »). Le decoupage les JETAIT -- 5 115
+    # guillemets fermants perdus sur quatre livres, visibles a l'ecran. Ce test
+    # compare le serveur et la page sur 2 000 textes tires au hasard, pour les
+    # quatre regles, et verifie que les positions restent exactes (la migration
+    # des voix en depend). Sans navigateur, sans moteur, sans appel facture.
+    "test_recollage.py",
     "test_niveau_audio.py", "test_nettoyage_tts.py", "test_majuscules.py",
     "test_incise_seule.py", "test_pool_casting.py", "test_residus_html.py",
     "test_onglets.py",

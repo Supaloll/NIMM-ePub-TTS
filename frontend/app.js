@@ -4585,7 +4585,13 @@ async function loadChapter(index, scrollTo, cursorTo = 0, autoPlay = false) {
   // Le `typeof` protège les tests node qui isolent ce bloc du reste de app.js.
   const modeDialogue = (typeof _currentBookData !== 'undefined')
     && !!(_currentBookData && _currentBookData.decoupe_dialogue);
-  renderChapterContent(data.text || '', modeDialogue);
+  // Recollage des petits morceaux (18/11/2026) : même principe, un réglage par
+  // LIVRE. Sans ce drapeau, la page jetterait les guillemets fermants que le
+  // serveur garde, et les deux découpages ne seraient plus les mêmes -> les
+  // voix enregistrées seraient décalées.
+  const recolle = (typeof _currentBookData !== 'undefined')
+    && !!(_currentBookData && _currentBookData.decoupe_recolle);
+  renderChapterContent(data.text || '', modeDialogue, recolle);
   content.scrollTop = scrollTo || 0;
 
   document.getElementById('chapter-title-display').textContent = data.title || '';
@@ -4625,7 +4631,9 @@ const ABREVIATIONS_SANS_POINT = ['Mme', 'Mmes', 'Mlle', 'Mlles', 'Mgr'];
 function _finitParAbreviation(morceau) {
   const mots = (morceau || '').split(/\s+/).filter(m => m);
   if (!mots.length) return false;
-  let dernier = mots[mots.length - 1].replace(/^[«»"()]+/, '');
+  // Comme le .strip('«»"()') de Python : les DEUX bouts (18/11/2026 ; avant,
+  // seulement le début -> « M.«» » n'était pas reconnu côté page).
+  let dernier = mots[mots.length - 1].replace(/^[«»"()]+|[«»"()]+$/g, '');
   dernier = dernier.replace(/[»"]+$/, '');
   const sansPoint = dernier.replace(/\.+$/, '');
   if (ABREVIATIONS_SANS_FIN.indexOf(sansPoint) === -1) return false;
@@ -4659,8 +4667,14 @@ const VERBES_DE_PAROLE = ['dit', 'dis', 'dirent', 'répond', 'repond',
   'annonç', 'marmonn', 'bougonn', 'rican', 'exclam', 'lança', 'lanca',
   'balbuti', 'bredouill', 'prononç', 'prononc', 'chuchot', 'articul',
   'se demanda', 'se dit', 'pensa', 'pensai'];
+// 18/11/2026 : PAS de \b ici. En JavaScript, \b ignore les lettres accentuées :
+// il voyait « dit » au début d'un mot dans « prédit » (et « pensa » dans
+// « dépensa »), Python non -> les deux côtés ne numérotaient pas pareil.
+// « (?<![\p{L}\p{N}_]) » (pas précédé d'une lettre, d'un chiffre ou de « _ »)
+// est EXACTEMENT le \b de Python devant un radical : on aligne la page sur le
+// serveur, donc AUCUN index enregistré ne bouge.
 const MOTIF_VERBE_PAROLE = new RegExp(
-  '\\b(?:' + VERBES_DE_PAROLE.join('|') + ')', 'i');
+  '(?<![\\p{L}\\p{N}_])(?:' + VERBES_DE_PAROLE.join('|') + ')', 'iu');
 
 // Le texte AVANT une ouverture de citation introduit-il une réplique ?
 function _introduitUneReplique(avant) {
@@ -4678,7 +4692,92 @@ function _introduitUneReplique(avant) {
       || MOTIF_VERBE_PAROLE.test(beat);
 }
 
-function _buildSentences(text, decoupeDialogue) {
+// --- Recollage des petits morceaux (18/11/2026) : jumeau de
+// modules/decoupage.py (_bornes_brutes, _phrases_du_paragraphe). -------------
+// Avant, les morceaux de 3 caractères ou moins étaient JETÉS : le guillemet
+// fermant isolé (« … parlez. » + « » »), « 1. », « Il… », « Va. » disparaissaient
+// (5 115 guillemets perdus sur quatre livres). Ils sont maintenant RECOLLÉS :
+//   - en arrière s'ils commencent par un fermant (» ” " ) ]) ou n'ont ni
+//     lettre ni chiffre, sauf s'ils contiennent « « » ;
+//   - en avant sinon (« 1. » va avec « Premier point. », « « … » avec la
+//     citation qu'il ouvre) ;
+//   - de l'autre côté s'il n'y a pas de voisin ; jamais jetés.
+// Le texte d'un morceau recollé est la tranche exacte du paragraphe.
+// DOIT rester identique au Python : test_voix/test_recollage.py compare les
+// deux sur des milliers de paragraphes.
+// Le motif de coupe, IDENTIQUE à MOTIF_COUPE dans modules/decoupage.py : coupe
+// après un point, un ! un ? une ellipse ou un guillemet fermant, suivi d'un
+// espace. DOIT rester identique (le test test_voix/test_decoupage_phrases.py
+// compare les deux chaines, comme il compare ABREVIATIONS).
+const MOTIF_COUPE = '(?<=[.!?…»])\\s+';
+const RE_COUPE = new RegExp(MOTIF_COUPE, 'g');
+
+const FERMANTS = '»”")]';
+const RE_LETTRE_OU_CHIFFRE = /[\p{L}\p{N}]/u;
+
+// Longueur en CARACTÈRES (comme Python), pas en unités UTF-16 : un caractère
+// rare (émoji, lettre mathématique) compterait double en JavaScript.
+function _longueur(s) { return [...s].length; }
+
+function _recolleEnArriere(petit) {
+  return FERMANTS.indexOf(petit.charAt(0)) !== -1
+      || !RE_LETTRE_OU_CHIFFRE.test(petit);
+}
+
+// [[debut, fin]] des morceaux coupés, positions exactes dans le paragraphe.
+function _bornesBrutes(para) {
+  const bornes = [];
+  let debut = 0;
+  for (const m of para.matchAll(RE_COUPE)) {
+    if (m.index > debut) bornes.push([debut, m.index]);
+    debut = m.index + m[0].length;
+  }
+  if (para.length > debut) bornes.push([debut, para.length]);
+  return bornes;
+}
+
+// Les morceaux d'un paragraphe, AVANT la règle « dialogue » :
+// [{ texte, tete }] où `tete` = longueur du petit morceau poussé EN AVANT
+// devant le morceau propre (0 le plus souvent).
+function _morceauxDuParagraphe(para, recoller) {
+  const bornes = _bornesBrutes(para);
+  const sortie = [];                       // [debut, fin, propre]
+  let courant = null;
+  let enAttente = false;
+  for (const [a, b] of bornes) {
+    if (courant === null) courant = [a, b, a];
+    else {
+      courant[1] = b;
+      if (enAttente) courant[2] = a;       // le morceau « propre » commence ici
+    }
+    enAttente = false;
+    const texte = para.slice(courant[0], courant[1]);
+    if (_finitParAbreviation(texte)) continue;   // « M. » attend son nom
+    // On mesure le morceau PROPRE (sans le petit morceau poussé devant) :
+    // un groupe de petits morceaux (« Va. » + « » ») ne devient jamais un
+    // nouveau morceau quand il a un voisin.
+    const propre = para.slice(courant[2], courant[1]);
+    if (_longueur(propre) > 3) sortie.push(courant);
+    else if (recoller && sortie.length && _recolleEnArriere(propre)
+             && propre.indexOf('«') === -1)
+      sortie[sortie.length - 1][1] = courant[1]; // « » » rejoint « … parlez. »
+    else if (recoller) { enAttente = true; continue; } // « 1. », « « … » : en avant
+    courant = null;                              // sans recollage : jeté
+  }
+  if (courant !== null) {
+    if (_longueur(para.slice(courant[2], courant[1])) > 3) sortie.push(courant);
+    else if (recoller && sortie.length) sortie[sortie.length - 1][1] = courant[1];
+    else if (recoller) sortie.push(courant);
+  }
+  if (recoller) return sortie.map(([a, b, p]) =>
+    ({ texte: para.slice(a, b), tete: p - a }));
+  // Ancien texte, à l'identique : morceaux recollés par UN espace.
+  return sortie.map(([a, b]) => ({ texte: bornes
+    .filter(([x, y]) => x >= a && y <= b)
+    .map(([x, y]) => para.slice(x, y)).join(' '), tete: 0 }));
+}
+
+function _buildSentences(text, decoupeDialogue, recoller) {
   const paras    = text.split(/\n\n+/).map(p => p.trim()).filter(p => p.length > 5);
   const sentences    = [];
   const paraStarts   = [];
@@ -4687,14 +4786,16 @@ function _buildSentences(text, decoupeDialogue) {
   // pour DEUX phrases. Le nombre et l'ordre des phrases doivent être
   // EXACTEMENT ceux du serveur (les index de speaker_attribution s'appuient
   // dessus) : c'est pour cela que la règle est recopiée ici, mot pour mot.
-  const pousser = (morceau, paraIdx) => {
+  // `tete` : petit morceau poussé en avant (« 1. », « … ») ; il ne compte pas
+  // dans la décision, prise sur le morceau propre comme avant le recollage.
+  const pousser = (morceau, paraIdx, tete) => {
     if (!decoupeDialogue) {
       sentences.push({ text: morceau, paraIdx });
       return;
     }
-    const ouverture = morceau.indexOf('«');
-    if (ouverture > 0
-        && _introduitUneReplique(morceau.slice(0, ouverture))) {
+    const ouverture = morceau.indexOf('«', tete);   // dans le morceau propre
+    if (ouverture > tete
+        && _introduitUneReplique(morceau.slice(tete, ouverture))) {
       const beat = morceau.slice(0, ouverture).replace(/\s+$/, '');
       sentences.push({ text: beat, paraIdx });
       sentences.push({ text: morceau.slice(ouverture), paraIdx });
@@ -4705,31 +4806,19 @@ function _buildSentences(text, decoupeDialogue) {
 
   paras.forEach((para, paraIdx) => {
     paraStarts.push(sentences.length);
-    // Découpe aux fins de phrases (ponctuation conservée), puis RECOLLE les
-    // morceaux coupés après une abréviation : « … complimenter M. » et
-    // « de Morcerf ; … » sont UNE phrase. C'était la cause du silence entendu
-    // après « monsieur » (constat de Laurent, 18/09/2026) — et le fait de
-    // recoller décale les index, ce qui a demandé de migrer la base
-    // (test_voix/_migrer_index_phrases.py).
-    const rawSents = para.split(/(?<=[.!?…»])\s+/);
-    let courant = '';
-    rawSents.forEach(s => {
-      s = s.trim();
-      if (!s) return;
-      courant = courant ? courant + ' ' + s : s;
-      if (!_finitParAbreviation(courant)) {
-        if (courant.length > 3) pousser(courant, paraIdx);
-        courant = '';
-      }
-    });
-    if (courant.length > 3) pousser(courant, paraIdx);
+    // Découpe aux fins de phrases, RECOLLE les morceaux coupés après une
+    // abréviation (« … complimenter M. » + « de Morcerf ; … »), et, si
+    // `recoller` est vrai, recolle aussi les petits morceaux au lieu de les
+    // jeter (voir plus haut).
+    _morceauxDuParagraphe(para, !!recoller)
+      .forEach(m => pousser(m.texte, paraIdx, m.tete));
   });
 
   return { sentences, paraStarts };
 }
 
-function renderChapterContent(text, decoupeDialogue) {
-  const { sentences, paraStarts } = _buildSentences(text, decoupeDialogue);
+function renderChapterContent(text, decoupeDialogue, recoller) {
+  const { sentences, paraStarts } = _buildSentences(text, decoupeDialogue, recoller);
   _sentences       = sentences;
   _paragraphStarts = paraStarts;
   _cursorIdx       = 0;

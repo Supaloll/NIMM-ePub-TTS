@@ -1390,7 +1390,20 @@ def _pool_par_paliers(genre: str) -> list:
     for etoiles in (3, 2, 1):
         for identifiants, notes in familles:
             pool.extend(i for i in identifiants if notes.get(i, 0) == etoiles)
-    return pool
+    # LES VOIX A ROLE RESERVE PASSENT EN DERNIER -- decision de Laurent du
+    # 21/11/2026, et c'est la seule chose qui change ici. Ses mots : « la
+    # qualite prime, puis le role etranger doit etre conditionne au fait qu'un
+    # personnage est explicitement vu comme etranger ». Le pool n'a aucune
+    # notion d'accent ni de personnage : il ne sait donc pas encore ouvrir une
+    # voix etrangere a un personnage qui l'est. En attendant, ces voix ne
+    # sortent qu'une fois TOUTES les autres prises (elles restent dans le pool,
+    # donc un livre qui en a besoin les trouve encore, et elles restent
+    # choisissables a la main dans la fenetre du casting).
+    # Mesure du 21/11/2026 sur cinq livres : 69 voix `role=etranger` dans un
+    # pool de 137, et 40 roles DEDIES en portaient une (Lee Oswald avec une
+    # voix allemande dans « 22/11/63 », par exemple).
+    return ([i for i in pool if not _role_en_dernier(i)]
+            + [i for i in pool if _role_en_dernier(i)])
 
 
 def definir_voix_edge(voix_edge: list) -> None:
@@ -1454,7 +1467,11 @@ def _kyutai_pool(genre: str) -> list:
 # plus haut. Elle est refaite des que main.py transmet les notes des voix Edge
 # (definir_voix_edge), pour que le report des notes d'ecoute soit pris en
 # compte sans redemarrage du code.
-_recalculer_pools()
+#
+# L'APPEL est plus bas, apres `_role_en_dernier` (21/11/2026) : le pool consulte
+# maintenant les annotations de role, qui sont lues par `lire_annotations_voix`
+# -- une fonction definie plus loin dans ce fichier. Appeler ici planterait au
+# chargement du module (NameError), avant meme que le programme ne demarre.
 
 # Voix partagee pour les personnages mineurs (peu de repliques) -- QWEN.
 #
@@ -1752,6 +1769,27 @@ def _jumelle_neutts(ident: str) -> str:
     return ident
 
 
+ROLES_EN_DERNIER = ("narrateur", "etranger", "secondaire")
+
+
+def _role_en_dernier(ident: str) -> bool:
+    """La voix porte-t-elle un role qui la met EN DERNIER dans le pool (21/11/2026) ?
+
+    Trois valeurs seulement : `narrateur`, `etranger`, `secondaire` -- celles qui
+    disent « cette voix n'est pas pour n'importe quel personnage ». Les roles
+    d'AGE (« enfant », « vieux ») ne sont PAS concernes : ce sont des indications
+    de timbre, et le pool ne les a jamais traitees comme des exclusions.
+
+    C'est la reponse a la question de Laurent du 21/11/2026. Le pool ne peut pas
+    encore savoir qu'un PERSONNAGE est etranger (les fiches du casting n'ont que
+    genre et age) : en attendant, ces voix passent apres toutes les autres.
+    """
+    annotations = lire_annotations_voix()
+    annotation = (annotations.get(ident)
+                  or annotations.get(_jumelle_neutts(ident)) or {})
+    return (annotation.get("role") or "").strip() in ROLES_EN_DERNIER
+
+
 def _voix_reservee(annotation: dict, ages: list) -> bool:
     """Vrai si la voix est RESERVEE a la main (role annote hors de l'age vise).
 
@@ -1761,6 +1799,13 @@ def _voix_reservee(annotation: dict, ages: list) -> bool:
     """
     role = (annotation or {}).get("role") or ""
     return bool(role) and role not in ages
+
+
+# Composition effective des deux pools, selon la regle des paliers : c'est ICI
+# qu'elle se fait, et non plus pres de `_pool_par_paliers` (21/11/2026), parce
+# que le pool consulte desormais `_role_en_dernier`, qui lit les annotations de
+# role. Placer l'appel plus haut plantait le module au chargement.
+_recalculer_pools()
 
 
 def _classement_voix(genre: str, age: str) -> list:

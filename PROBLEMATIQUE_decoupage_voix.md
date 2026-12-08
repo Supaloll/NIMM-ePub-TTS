@@ -55,7 +55,13 @@ Concrètement, un découpage idéal satisfait ces six propriétés :
    ouvrage cité) ne doit pas être attribué au narrateur : c'est le personnage
    qui le lit qui le prononce ;
 6. **aucun mot perdu, aucun mot déplacé** : la concaténation des morceaux doit
-   redonner le texte d'origine, caractère pour caractère.
+   redonner le texte d'origine, caractère pour caractère. ⚠️ **cette propriété
+   n'est PAS tenue aujourd'hui** : un morceau de 4 caractères ou moins est
+   **jeté**, pas recollé (`MIN_PHRASE`). Mesure du 18/11/2026 sur quatre livres :
+   **5 115 guillemets fermants perdus** (423 Monte-Cristo T5, 2 306 « 22/11/63 »,
+   1 320 Shantaram, 1 066 Notre-Dame), et quelques mots avec eux — « Il… »,
+   « Va. », « 1. » : **50** dans « 22/11/63 », **39** dans Shantaram, 3 dans
+   Notre-Dame. C'est visible à l'écran, puisque la page affiche ces morceaux.
 
 Le point le plus difficile est le **3** : décider si le morceau qui amène une
 citation est du narrateur (cas du roman) ou du personnage (cas d'un entretien ou
@@ -91,28 +97,40 @@ livre** (colonne `books.decoupe_dialogue`) pour la raison expliquée en 3.4.
 
 Après le découpage normal, chaque morceau est examiné :
 
-- on cherche une **ouverture de citation** (`«`) dans le morceau ;
+- on cherche la **première ouverture de citation** (`«`) **dans** le morceau, à
+  une position strictement supérieure à 0 (un morceau qui commence par `«` n'a
+  pas de beat) ;
 - le **texte qui précède** cette ouverture est un « **beat** » s'il **finit par
   deux points** *ou* s'il **contient un verbe de parole** — liste de **radicaux**
-  (`VERBES_DE_PAROLE` : `dit`, `répond`, `s'écri`, `demand`, `repri`, `ajout`,
-  `murmur`, `poursuiv`, `soupir`, `exclam`, `balbuti`, `chuchot`… ~80 entrées) ;
-  chaque radical commence par une lettre ASCII, car le motif `\b` ne se comporte
-  pas pareil en Python (Unicode) et en JavaScript (ASCII) ;
-- **et** le morceau **suivant** commence par `«` ;
-- alors le morceau est **coupé en deux, aux positions exactes** :
-  le **beat** en premier (donné au **narrateur**), la **réplique** en second
-  (qui reste au **personnage**).
+  (`VERBES_DE_PAROLE`, **99 entrées** : `dit`, `répond`, `s'écri`, `demand`,
+  `repri`, `ajout`, `murmur`, `poursuiv`, `soupir`, `exclam`, `balbuti`,
+  `chuchot`…) ; chaque radical commence par une lettre ASCII, car le motif `\b`
+  ne se comporte pas pareil en Python (Unicode) et en JavaScript (ASCII) ;
+- alors **ce même morceau** est **coupé en deux, aux positions exactes** : il
+  n'y a pas de « morceau suivant » — le beat et la réplique sont les deux
+  moitiés d'un seul morceau. Le **beat** vient en premier (donné au
+  **narrateur**), la **réplique** en second (elle reste au **personnage**).
 
 Trois garde-fous, tous mesurés sur des cas réels :
 
-1. le beat ne doit **pas contenir** d'ouverture de citation (sinon une réplique
-   qui contient un verbe de parole serait prise pour un beat — pire que le
-   défaut qu'on corrige) ;
+1. le beat est **toujours** le texte qui précède la **première** ouverture de
+   citation du morceau — jamais une portion située après un `«` ; la coupe ne
+   s'applique donc qu'une fois par morceau, sur la première citation ;
 2. une **citation racontée** (« J'ai jamais eu « la larme facile », comme on
    dit. ») n'est pas coupée : deux morceaux donneraient deux intonations
    finales ;
-3. un **deux-points sans verbe de parole** (« Le sujet que j'avais donné
-   était : « Le jour qui a changé ma vie. » ») ne déclenche pas la coupe.
+3. un beat qui ne contient **que de la ponctuation** avant la citation
+   (« — « Bonjour. » ») ne coupe pas : s'il ne reste rien avant le `«`, il n'y a
+   pas de beat.
+
+**Deux choix mesurés, qui ne sont pas des garde-fous :**
+
+- le **deux-points seul suffit** à déclencher la coupe (décision du 21/09/2026
+  au soir, sur quatre cas réels où aucun verbe n'apparaît : « Puis : », « …deux
+  secondes de répit, puis : », « …crié : », « …une seconde tentative : »). Le
+  prix : un récapitulatif qui amène une citation (« Le sujet que j'avais donné
+  était : « … » ») est **coupé** lui aussi — faux positif **accepté** ;
+- un **verbe de parole suffit**, même sans deux-points (« il murmura « Non » »).
 
 Et un quatrième, qui vit dans la **migration** (pas dans le découpage) : si le
 beat se trouve **dans une citation déjà ouverte** — un personnage qui rapporte
@@ -386,7 +404,7 @@ liste — ce sont ces cas-là qui départagent.
 | 4 | « une seule, dit le Lucquois avec un soupir. » | **personnage** : « une seule » est sa réplique ; l'incise peut aller au narrateur, pas le mot |
 | 5 | « Constance et discrétion. » | **ne doit pas** être classé « introduit une réplique » (faux positif `dis`) |
 | 6 | « J'ai jamais eu « la larme facile », comme on dit. » | **un seul morceau**, citation racontée : pas de coupe |
-| 7 | « Le sujet que j'avais donné était : « Le jour qui a changé ma vie. » » | **un seul morceau** (deux-points sans verbe de parole) |
+| 7 | « Le sujet que j'avais donné était : « Le jour qui a changé ma vie. » » | **coupé en deux** depuis le 21/09/2026 : le deux-points seul suffit (faux positif assumé) |
 | 8 | « Frère Mariano, …, s'écria : « Jésus ! Jésus ! » » | « Frère Mariano… s'écria : » → **narrateur** ; les deux « Jésus ! » → **personnage** |
 | 9 | « Oudarde insista. » / « Mahiette poursuivit. » (suivi d'une réplique) | **narrateur** (vraie incise seule) |
 | 10 | « Il répondit qu'il partirait le lendemain. » | **narrateur** (discours indirect) |

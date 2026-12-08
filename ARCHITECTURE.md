@@ -70,6 +70,7 @@ tâches à faire vivent dans `BACKLOG.md`, pas ici. Pour s'y retrouver :
   - 🎭 Le narrateur d'un chapitre est le personnage qui raconte (15/10/2026)
   - 🔊 Banque de voix (session du 08/09/2026 — pool élargi aux Kokoro)
   - 🔼 Règle des paliers d'étoiles — session du 15/09/2026
+  - 🎭 Les voix à rôle réservé passent en dernier — 21/11/2026
   - Symboles ♀️ / ♂️ de genre devant les prénoms — session du 20/09/2026.
   - Noms des voix : jamais d'identifiant technique dans les menus
   - Ordre du pool automatique (session du 12/09/2026 — Kyutai en tête)
@@ -5466,6 +5467,7 @@ seul motif insensible à la casse, parce qu'une phrase commence par une majuscul
 Mesure avant/après sur les livres 28 et 16 : les incises reconnues passent de **7 à 87**
 et de **16 à 50**, les phrases dont la **version parlée** change de **66 à 203** et de
 **48 à 51**, avec **ZÉRO effet de bord** sur les 30 343 phrases (aucune phrase vidée,
+
 aucune nouvelle « incise seule »). Aucun `VERSION_CACHE` à incrémenter : la clé du cache
 porte le texte après `_clean_text`, donc une incise retirée est une clé différente.
 *Vérifications* : `test_voix/test_incises_inversees.py` — **37 contrôles** : les formes
@@ -6141,4 +6143,68 @@ bout sur le Tome II du Comte de Monte-Cristo en conditions réelles :
 20/20 chapitres analysés avec DeepSeek, 56 voix générées (dont la voix
 italienne Kokoro pour Pastrini/Vampa), aucune erreur, écoute réelle
 confirmée concluante par Laurent.
+
+
+### 🎭 Les voix à rôle réservé passent en dernier — 21/11/2026
+
+**Question de Laurent** (mot pour mot) : « *est-ce que les voix, même celles qui ont
+un tag Rôle qui n'est pas rempli, peuvent quand même être sélectionnées comme des
+voix de personnages par le casting ? La logique que j'aimerais, c'est que la qualité
+prime, puis le rôle étranger doit être conditionné au fait qu'un personnage est
+explicitement "vu" comme étranger. Un accent qui correspond au personnage.* »
+
+**Ce qui était vrai, et ce qui ne l'était pas.** Un `role` **vide** n'a jamais rien
+empêché : `_voix_reservee()` ne réserve une voix que si son rôle est rempli *et*
+hors de l'âge visé. Les 68 voix sans rôle du pool automatique sont donc bien
+sélectionnables (comportement voulu). Le trou était ailleurs : le **pool par
+paliers** (`_pool_par_paliers`, qui compose `DEDICATED_VOICES_F/M`, la liste que
+`assign_voices` parcourt quand `par_criteres=False`) ne consultait **pas du tout**
+les annotations de rôle, alors que le re-cast **par critères** (`_classement_voix`)
+les filtre depuis le 16/09/2026.
+
+**Mesure du 21/11/2026, avant correctif.** Le pool automatique compte **137 voix**,
+dont **69 annotées `role=etranger`** et 68 sans rôle. Dans le pool par paliers :
+**31 voix de femme** et **33 d'homme** sont des voix étrangères, dont trois voix
+Kokoro de femme à **3 étoiles**. Croisement avec la table `voices` : sur trois
+livres, **47 rôles dédiés** portaient une voix étrangère — **1** dans *Terrienne*
+(Bran, 528 répliques), **40** dans *22/11/63* (Lee Oswald avec une voix allemande,
+George de Mohrenschildt avec une voix germanophone), **6** dans *Shantaram*.
+
+**La règle retenue** (choix de Laurent, option « dernier recours ») : les voix dont
+le rôle est **`narrateur`, `etranger` ou `secondaire`** ne sortent qu'**après
+toutes les autres**, à l'intérieur de chaque genre. Le critère passe **avant** les
+paliers d'étoiles : une voix étrangère à 3 étoiles vient après une voix française à
+1 étoile. Conséquences :
+
+- **aucune voix n'est retirée du pool** — un livre qui a besoin de plus de voix que
+  le pool français les trouve encore (sur *22/11/63*, 91 rôles dédiés : 33 gardent
+  une voix étrangère, contre 40 avant) ;
+- les voix restent **choisissables à la main** dans la fenêtre du casting (le
+  catalogue n'est pas touché) ;
+- les rôles d'**âge** (`enfant`, `vieux`) ne sont **pas** concernés : ce sont des
+  indications de timbre, pas des exclusions — et aucune voix d'âge n'est
+  aujourd'hui dans le pool.
+
+**Simulation sur cinq livres** (mêmes personnages et mêmes comptes de répliques,
+sans les voix figées) : 3 personnages changent de voix dans *Terrienne*, 44 dans
+*22/11/63*, 38 dans *Shantaram*, 16 dans *Notre-Dame de Paris*, 7 dans le tome 5 de
+*Monte-Cristo*. Les étoiles moyennes des rôles dédiés restent stables (3,00 → 3,00 ;
+2,56 → 2,53 ; 2,49 → 2,49 ; 2,86 → 2,84 ; 3,00 → 2,96).
+
+**Ce qui reste ouvert** : le pool ne sait pas reconnaître un **personnage** étranger
+(les fiches du casting n'ont que `genre` et `age`). Tant que cette donnée n'existe
+pas, une voix étrangère ne peut pas être **ouverte volontairement** à un personnage
+qui l'est — elle ne sort qu'en dernier recours. C'est l'étape suivante de l'item du
+BACKLOG « les voix étrangères qui passent dans le casting ».
+
+**Le piège technique à connaître** : l'appel `_recalculer_pools()` a été **déplacé**
+en bas du fichier (après `_role_en_dernier`, `lire_annotations_voix` et
+`_jumelle_neutts`). Le laisser à sa place d'origine plantait le module au
+chargement — `NameError` — puisque le pool consulte désormais les annotations.
+
+*Copie datée* : `modules/voice_casting.py.bak_avant_roles_en_dernier_20261121`.
+*Vérifications* : `test_voix/test_pool_casting.py` (section **1** : l'ordre tient
+compte du rôle avant les étoiles ; section **4 bis** nouvelle : les voix réservées
+forment un bloc d'un seul tenant en fin de pool) et
+`test_voix/test_attribution_criteres.py` — **TOUT EST OK**.
 

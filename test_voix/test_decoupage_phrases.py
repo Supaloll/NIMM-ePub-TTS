@@ -136,10 +136,22 @@ def main():
     print('')
     print('6) la page fait la meme chose que le serveur')
     js = APP_JS.read_text(encoding='utf-8')
-    motif_js = re.search(r"para\.split\(/([^/]+)/\)", js)
+    motif_js = re.search(r"const MOTIF_COUPE\s*=\s*'([^']+)'", js)
+    normaliser = True
+    if motif_js is None:
+        # Ancienne forme (avant le 18/11/2026) : le motif etait ecrit en clair
+        # dans `para.split(...)`. Garde pour ne pas casser si la page revient
+        # un jour a cette ecriture.
+        motif_js = re.search(r"para\.split\(/([^/]+)/\)", js)
+        normaliser = False
     verifier('le motif de coupe de app.js existe', motif_js is not None)
     if motif_js:
-        egal('motif identique a celui du serveur', motif_js.group(1), MOTIF_COUPE)
+        valeur = motif_js.group(1)
+        if normaliser:
+            # Une chaine JavaScript ecrit ses antislashs en double : on remet la
+            # valeur reelle avant de la comparer a celle de Python.
+            valeur = valeur.replace('\\\\', '\\')
+        egal('motif identique a celui du serveur', valeur, MOTIF_COUPE)
     abrev_js = re.search(r'const ABREVIATIONS[^=]*=\s*\[(.*?)\]', js, re.S)
     if abrev_js:
         valeurs_js = tuple(re.findall(r"'([^']+)'", abrev_js.group(1)))

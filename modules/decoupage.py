@@ -22,7 +22,10 @@ La règle, identique à celle de la page (`frontend/app.js`, `_buildSentences`) 
 Historique des valeurs (pour la migration des index de `speaker_attribution`) :
   - `REGLE_ANCIENNE` : ce qui était en service jusqu'au 18/09/2026 (coupait
     après les abréviations) ;
-  - `REGLE_ACTUELLE` : la règle corrigée.
+  - `REGLE_ACTUELLE` : la règle corrigée ;
+  - `REGLE_ACTUELLE_RECOLLE` / `REGLE_DIALOGUE_RECOLLE` (18/11/2026) : les
+    morceaux de 3 caractères ou moins ne sont plus jetés mais recollés à un
+    voisin (guillemet fermant isolé, « 1. », « Va. ») — voir plus bas.
 `phrases_avec_positions()` sert à la migration : elle donne, pour chaque
 phrase, sa position dans le texte, ce qui permet de savoir quelle ancienne
 phrase est devenue quelle nouvelle.
@@ -157,7 +160,7 @@ def introduit_une_replique(avant):
     return beat.endswith(':') or bool(MOTIF_VERBE_PAROLE.search(beat))
 
 
-def _couper_avant_replique(morceau):
+def _couper_avant_replique(morceau, tranche=None):
     """Coupe (debut, fin, texte) en DEUX morceaux si c'est un vrai dialogue.
 
     Renvoie [morceau] quand la coupe ne s'applique pas -- c'est le cas normal.
@@ -173,8 +176,18 @@ def _couper_avant_replique(morceau):
         return [morceau]
     beat = avant.rstrip()
     blanc = len(avant) - len(beat)
-    return [(debut, debut + len(beat), beat),
-            (debut + len(beat) + blanc, fin, texte[len(beat) + blanc:])]
+    morceaux = [(debut, debut + len(beat), beat),
+                (debut + len(beat) + blanc, fin, texte[len(beat) + blanc:])]
+    if tranche is not None and tranche != texte:
+        # Ancienne règle : le texte a été recollé par UN espace, il peut être
+        # plus court que la tranche réelle (« M.  de » → « M. de »). Le TEXTE
+        # ne change pas (index enregistrés), mais les POSITIONS sont relues
+        # dans la tranche réelle, sinon la migration les décale (18/11/2026).
+        reel = tranche[:tranche.find('«')]
+        fin_beat = debut + len(reel.rstrip())
+        morceaux = [(debut, fin_beat, beat),
+                    (debut + len(reel), fin, morceaux[1][2])]
+    return morceaux
 
 
 
@@ -198,55 +211,136 @@ def _paragraphes(texte):
     """Les paragraphes examinés, dans l'ordre du texte."""
     return [p.strip() for p in re.split(MOTIF_PARAGRAPHES, texte or '')
             if len(p.strip()) >= MIN_PARAGRAPHE]
+
+
+# --- Recollage des petits morceaux (18/11/2026) ------------------------------
+# Constat de Laurent, mesuré sur 18 livres : les morceaux de 3 caractères ou
+# moins étaient JETÉS. Avec l'espace typographique avant « » », le guillemet
+# fermant se retrouvait seul (« … parlez. » → « … parlez. » + « » ») et
+# disparaissait : 5 115 guillemets perdus sur quatre livres, visibles à
+# l'écran, plus des mots (« Il… », « Va. », « 1. »).
+# Nouvelle règle : un petit morceau n'est plus jeté, il est RECOLLÉ :
+#   - EN ARRIÈRE (au morceau précédent du même paragraphe) s'il commence par
+#     un signe fermant (» ” " ) ]) ou s'il ne contient ni lettre ni chiffre
+#     (« » », « … »), SAUF s'il contient « « » ;
+#   - EN AVANT (au morceau suivant) sinon (« 1. », « Il… », « « … ») : un
+#     numéro de liste, un début de phrase ou une citation qui s'ouvre
+#     appartient à ce qui suit ;
+#   - à défaut de voisin de ce côté-là, de l'autre côté. Rien n'est jamais
+#     jeté, sauf les paragraphes de moins de 6 caractères (règle inchangée).
+# Le texte d'un morceau recollé est la TRANCHE EXACTE du paragraphe (espaces
+# insécables compris) : texte[debut:fin] == morceau, toujours.
+# Recoller ne crée aucune coupe : chaque ancien morceau est CONTENU dans un
+# nouveau. C'est ce qui rend la migration sûre (voir `correspondance`).
+REGLE_ACTUELLE_RECOLLE = 'actuelle_recolle'
+REGLE_DIALOGUE_RECOLLE = 'dialogue_recolle'
+FERMANTS = '»”")]'
+
+
+def _recolle_en_arriere(petit):
+    """Un petit morceau va-t-il avec le morceau PRÉCÉDENT ?
+    (Sauf s'il contient « « » : il ouvre une citation, il va en avant.)"""
+    return petit[0] in FERMANTS or not any(c.isalnum() for c in petit)
+
+
+def _bornes_brutes(paragraphe):
+    """[(debut, fin)] des morceaux coupés, positions EXACTES dans le paragraphe.
+
+    L'ancienne version supposait que chaque coupe consommait UN caractère
+    (« position += len(morceau) + 1 ») : faux quand la coupe avale deux espaces
+    ou « espace + espace insécable ». Ici, on lit les positions du motif.
+    """
+    bornes = []
+    debut = 0
+    for m in re.finditer(MOTIF_COUPE, paragraphe):
+        if m.start() > debut:
+            bornes.append((debut, m.start()))
+        debut = m.end()
+    if len(paragraphe) > debut:
+        bornes.append((debut, len(paragraphe)))
+    return bornes
+
+
 def _phrases_du_paragraphe(paragraphe, base, regle):
     """[(debut, fin, phrase)] d'un paragraphe, positions absolues."""
-    morceaux = []
-    position = 0
-    for morceau in re.split(MOTIF_COUPE, paragraphe):
-        debut = position
-        position += len(morceau) + 1        # + 1 : l'espace consommé par la coupe
-        morceaux.append((debut, morceau))
+    bornes = _bornes_brutes(paragraphe)
 
     if regle == REGLE_ANCIENNE:
-        sortie = []
-        for debut, morceau in morceaux:
-            propre = morceau.strip()
-            if len(propre) <= 3:
-                continue
-            # Le morceau peut commencer par des espaces : on ajuste le début.
-            marge = len(morceau) - len(morceau.lstrip())
-            sortie.append((base + debut + marge,
-                           base + debut + marge + len(propre), propre))
-        return sortie
+        return [(base + a, base + b, paragraphe[a:b]) for a, b in bornes
+                if b - a > 3]
 
-    # Règle actuelle : on recolle les morceaux qui appartiennent à la même
-    # phrase, c'est-à-dire ceux dont le dernier mot est une abréviation.
-    sortie = []
-    courant = None                      # [debut, fin, texte]
-    for debut, morceau in morceaux:
-        propre = morceau.strip()
-        if not propre:
-            continue
-        marge = len(morceau) - len(morceau.lstrip())
-        debut_abs = base + debut + marge
-        fin_abs = debut_abs + len(propre)
+    recoller = regle in (REGLE_ACTUELLE_RECOLLE, REGLE_DIALOGUE_RECOLLE)
+    sortie = []                 # [debut, fin, propre] dans le paragraphe
+    courant = None
+    en_attente = False          # le courant n'est qu'un petit morceau poussé en avant
+    for a, b in bornes:
         if courant is None:
-            courant = [debut_abs, fin_abs, propre]
+            courant = [a, b, a]
         else:
-            courant[2] = courant[2] + ' ' + propre
-            courant[1] = fin_abs
-        if not _finit_par_abreviation(courant[2]):
-            if len(courant[2]) > 3:
-                sortie.append((courant[0], courant[1], courant[2]))
-            courant = None
-    if courant is not None and len(courant[2]) > 3:
-        sortie.append((courant[0], courant[1], courant[2]))
-    if regle == REGLE_DIALOGUE:
-        # Regle « dialogue » : on separe le beat de narration de la replique,
-        # morceau par morceau (voir introduit_une_replique ci-dessus).
-        sortie = [piece for morceau in sortie
-                  for piece in _couper_avant_replique(morceau)]
-    return sortie
+            courant[1] = b
+            if en_attente:
+                courant[2] = a  # le morceau « propre » commence ici
+        en_attente = False
+        texte = paragraphe[courant[0]:courant[1]]
+        if _finit_par_abreviation(texte):
+            continue                    # « M. » attend son nom
+        # On mesure le morceau PROPRE (sans le petit morceau poussé devant) :
+        # c'est lui qui était gardé ou jeté avant le recollage. Ainsi, un
+        # groupe fait UNIQUEMENT de petits morceaux (« Va. » + « » ») ne
+        # devient jamais un nouveau morceau quand il a un voisin.
+        propre = paragraphe[courant[2]:courant[1]]
+        if len(propre) > 3:
+            sortie.append(courant)
+        elif recoller and sortie and _recolle_en_arriere(propre) \
+                and '«' not in propre:
+            sortie[-1][1] = courant[1]  # « » » rejoint « … parlez. »
+        elif recoller:
+            # Poussé EN AVANT : « 1. », « Il… », et tout petit morceau qui
+            # OUVRE une citation (« « … ») : il va avec ce qui suit.
+            en_attente = True           # « 1. » attend « Premier point. »
+            continue
+        # sans recollage : le petit morceau est jeté (ancien comportement)
+        courant = None
+    if courant is not None:
+        if courant[1] - courant[2] > 3:
+            sortie.append(courant)
+        elif recoller and sortie:
+            sortie[-1][1] = courant[1]  # dernier du paragraphe : en arrière
+        elif recoller:
+            sortie.append(courant)      # paragraphe sans autre morceau
+
+    if recoller:
+        textes = [paragraphe[a:b] for a, b, _p in sortie]
+    else:
+        # Ancien texte, À L'IDENTIQUE : morceaux recollés par UN espace.
+        # (Seules les positions sont corrigées ; le texte et le nombre de
+        # morceaux ne bougent pas, les index enregistrés restent valables.)
+        textes = [' '.join(paragraphe[x:y] for x, y in bornes
+                           if x >= a and y <= b) for a, b, _p in sortie]
+    if regle not in (REGLE_DIALOGUE, REGLE_DIALOGUE_RECOLLE):
+        return [(base + a, base + b, t)
+                for (a, b, _p), t in zip(sortie, textes)]
+    # Regle « dialogue » : on separe le beat de narration de la replique,
+    # morceau par morceau (voir introduit_une_replique ci-dessus).
+    # Un petit morceau poussé EN AVANT (« 1. », « … ») ne compte pas dans la
+    # décision : elle se prend sur le morceau propre, comme avant le
+    # recollage. Sinon « … » + « : « Oui » » couperait un ancien morceau en
+    # deux et la migration deviendrait impossible (trouvé par le tirage au
+    # hasard de test_recollage.py, 18/11/2026).
+    resultat = []
+    for (a, b, propre), t in zip(sortie, textes):
+        morceau = (base + a, base + b, t)
+        if propre > a:
+            tete = len(paragraphe[a:propre])
+            reste = _couper_avant_replique((base + propre, base + b, t[tete:]))
+            if len(reste) == 2:
+                (_d1, f1, t1), (d2, f2, t2) = reste
+                resultat += [(base + a, f1, t[:tete] + t1), (d2, f2, t2)]
+                continue
+            resultat.append(morceau)
+            continue
+        resultat += _couper_avant_replique(morceau, paragraphe[a:b])
+    return resultat
 
 
 def phrases_avec_positions(texte, regle=REGLE_ACTUELLE):
@@ -260,6 +354,8 @@ def phrases_avec_positions(texte, regle=REGLE_ACTUELLE):
     séparés (l'ancien comportement) ; avec `REGLE_ACTUELLE`, ils sont recollés ;
     avec `REGLE_DIALOGUE`, ils sont recollés ET la narration est séparée de la
     réplique quand un vrai dialogue est introduit par un beat.
+    Les variantes `_RECOLLE` ne jettent plus les petits morceaux : elles les
+    recollent à un voisin (voir plus haut).
     """
     resultat = []
     texte = texte or ''
@@ -286,3 +382,37 @@ def phrases_d_un_paragraphe(paragraphe, regle=REGLE_ACTUELLE):
     return [phrase for _debut, _fin, phrase
             in _phrases_du_paragraphe((paragraphe or '').strip(), 0, regle)]
 
+
+def correspondance(texte, regle_avant, regle_apres):
+    """Migration des index d'UN chapitre : ancien index -> nouvel index.
+
+    Principe : chaque ancien morceau doit être CONTENU dans exactement un
+    nouveau morceau (positions exactes). Recoller ne fait qu'agrandir des
+    morceaux, donc c'est toujours vrai ; si ce n'est pas le cas, on REFUSE
+    (exception) plutôt que de deviner.
+
+    Renvoie un dict :
+      'table'     : liste, table[ancien] = nouveau ;
+      'orphelins' : nouveaux index qui ne contiennent AUCUN ancien morceau
+                    (paragraphe fait uniquement de petits morceaux, jadis
+                    jeté en entier) : ils n'ont pas de voix enregistrée ;
+      'fusions'   : nouveaux index qui contiennent PLUSIEURS anciens
+                    (ne doit pas arriver avec le recollage ; signalé si oui).
+    """
+    avant = phrases_avec_positions(texte, regle_avant)
+    apres = phrases_avec_positions(texte, regle_apres)
+    table = []
+    j = 0
+    for i, (a, b, _t) in enumerate(avant):
+        while j < len(apres) and apres[j][1] < b:
+            j += 1
+        if j >= len(apres) or not (apres[j][0] <= a and b <= apres[j][1]):
+            raise ValueError('morceau %d (%d-%d) coupé par la nouvelle règle'
+                             % (i, a, b))
+        table.append(j)
+    vus = {}
+    for nouveau in table:
+        vus[nouveau] = vus.get(nouveau, 0) + 1
+    return {'table': table,
+            'orphelins': [k for k in range(len(apres)) if k not in vus],
+            'fusions': sorted(k for k, n in vus.items() if n > 1)}

@@ -1,7 +1,16 @@
 # Les règles de retrait des incises — à éprouver
 
 **Ce document est fait pour être donné TEL QUEL à un autre assistant (LLM).**
-Son but : trouver les phrases où ces règles se trompent. Écrit le 19/09/2026.
+Son but : trouver les phrases où ces règles se trompent. Écrit le 19/09/2026,
+**mis à jour le 18/11/2026**.
+
+> **Ce qui a changé le 18/11/2026**, après une mesure sur trois livres : le
+> module reconnaît depuis le 24/09/2026 les **incises inversées** (« m'a-t-il
+> dit », « ai-je répondu », « demanda-t-elle ») ; le programme est passé de
+> « incises toujours muettes » à un **réglage par livre** (muettes, ou lues par
+> le narrateur) ; et **97 contrôles automatisés** protègent maintenant le module.
+> La section 4 donne les **cas réels mesurés le 18/11/2026** : ce sont eux qui
+> restent à traiter.
 
 ---
 
@@ -30,7 +39,7 @@ Exemple réel :
 
 ### Étape A — repérer ce qui RESSEMBLE à une incise
 
-Trois formes sont cherchées, **et seulement trois** :
+**Quatre** formes sont cherchées :
 
 1. **Incise à pronom** : une virgule ou un tiret, puis un VERBE de parole, le
    « t » euphonique éventuel, puis un pronom.
@@ -42,6 +51,13 @@ Trois formes sont cherchées, **et seulement trois** :
    → `, dit Barrois` • `, dit M. de Villefort` • `, dit le comte` • `, fit celui-ci`
 3. **Incise en TÊTE de phrase** (elle ouvre le morceau) :
    → `fit celui-ci avec sa voix demi-railleuse, comment vous portez-vous ?`
+4. **Incise INVERSÉE** (ajoutée le 24/09/2026) : le pronom passe **avant** le
+   verbe (avec le « t » euphonique), au passé composé comme au passé simple.
+   → `, m'a-t-il dit` • `, m'annonça-t-il` • `, ai-je répondu` • `, a-t-il confirmé`
+   C'est la forme la plus courante d'un roman à la première personne, et elle
+   échappait entièrement au module : mesure du 24/09/2026, **157 incises sur
+   164** de cette famille dans « 22/11/63 », **56 sur 72** dans le tome 5 — et
+   Laurent les **entendait** dites par le personnage.
 
 Un **verbe de parole** est un mot d'une **liste fermée** (~110 formes). Les plus
 courants : dit, dis, dirent, répondit, répond, répliqua, s'écria, cria, demanda,
@@ -147,13 +163,51 @@ disparaîtrait de l'écoute.
     dit Mme Danglars en signant.     (civilité SANS point : le motif s'arrête à « Mme »)
     , dit avec un sourire le comte   (complément avant le nom : non détecté)
 
+### 4 bis. LES CAS RÉELS MESURÉS LE 18/11/2026 (le gisement à traiter)
+
+Mesure faite sur trois livres du projet : les incises **retirées** sont déjà
+nombreuses (856 dans le tome 5, 359 dans « 22/11/63 », 253 dans *Terrienne*),
+mais certaines restent **gardées** — donc **lues**, et lues par le personnage
+puisque le morceau lui appartient. C'est le défaut que Laurent entend :
+
+| Livre | phrases | incise retirée | incise **gardée** (donc lue) |
+|---|---|---|---|
+| Monte-Cristo T5 | 5 127 | 856 | **101** (2,0 %) |
+| 22/11/63 | 25 216 | 359 | **54** (0,2 %) |
+| Terrienne | 8 610 | 253 | **33** (0,4 %) |
+
+Phrases **réelles** restées lues, et la famille qu'elles semblent former :
+
+    — Oui, dit-il posément.                                     (adverbe après)
+    — Un type bien, dit-elle seulement.                          (adverbe après)
+    reprit Geemader pour la troisième fois.                      (complément après)
+    demanda Mme de Villefort éludant la question.                (participe présent après)
+    demanda la voix métallique et contenue de Mme de Villefort.  (le nom est LOIN du verbe)
+    m'a-t-elle dit de ce ton cassant que prennent les gens…      (extension > 70 caractères)
+
+⚠️ **Le point à comprendre avant de proposer** : ces incises ne sont pas
+« incomprises », elles sont **refusées par prudence**. La règle n'accepte de
+retirer une incise que si elle est **fermée par une virgule** ou **terminale**.
+« dit-il posément » n'est ni l'un ni l'autre : on ne retire rien, et le texte
+part au moteur tel quel. Le levier est donc **local et gratuit**, pas un appel
+à un modèle.
+
 ---
 
 ## 5. TA MISSION
 
+> **Ce qui a déjà été fait — ne le refais pas.** Le 19/09/2026, deux assistants
+> ont planché sur ces règles. Le premier (Claude) a **lu le code et fait tourner
+> plus de 100 phrases** : ses cas ont été retenus. Le second (Mistral) a
+> raisonné « au bon sens », sans exécuter : sur 11 cas proposés, **2 seulement
+> étaient vrais**, trois de ses « défauts graves » étaient le comportement
+> **voulu**, et son conseil principal était **dangereux** (il proposait de ne pas
+> retirer l'incise quand le mot suivant est le sujet de la phrase, ce qui
+> supprimerait une foule de retraits légitimes). D'où la règle du jeu ci-dessous.
+
 Tu es un **chercheur de failles**. On te donne ces règles ; ton but est de
-trouver les phrases **françaises réalistes** (roman du XIXᵉ siècle, style Dumas)
-où elles se trompent.
+trouver les phrases **françaises réalistes** (roman du XIXᵉ siècle, style Dumas,
+et roman contemporain à la première personne) où elles se trompent.
 
 Cherche trois familles de défauts, par ordre d'importance :
 
@@ -166,10 +220,16 @@ en particulier :
 - les **verbes de parole absents de la liste** (chuchota, susurra, rugit, bégaya,
   persifla, lança, jeta, lâcha, rétorqua, s'indigna, s'écria-t-il de nouveau…),
 - les **constructions inhabituelles** : incise au milieu d'une incidente, incise
-  après un point d'exclamation, **deux incises dans la même phrase**, incise
-  inversée (« le comte dit », « ce fut Morrel qui répondit »), incise après une
-  parenthèse, incise avec le verbe avant le nom (« demanda, d'une voix sèche, le
-  comte »).
+  après un point d'exclamation, **deux incises dans la même phrase**, inversion
+  AVEC UN NOM avant le verbe (« le comte dit », « ce fut Morrel qui répondit »)
+  — les inversions à **pronom** (« m'a-t-il dit ») sont désormais gérées, ne les
+  cherche plus —, incise après une parenthèse, incise avec le verbe avant le nom
+  (« demanda, d'une voix sèche, le comte ») ;
+- **et surtout la famille mesurée le 18/11/2026** (section 4 bis) : un
+  **complément court** qui suit le verbe et le nom (« dit-il posément », « reprit
+  Geemader pour la troisième fois »), un **participe présent** après
+  (« demanda Mme de Villefort éludant la question »), et un **nom éloigné du
+  verbe** (« demanda la voix métallique et contenue de Mme de Villefort »).
 
 **C. EFFET DE BORD** — la règle produit un texte bizarre : double virgule,
 ponctuation orpheline, phrase qui perd son sens, majuscule en plein milieu, deux
@@ -181,6 +241,21 @@ section 4 ; et **explique toujours par quelle étape précise le défaut passe**
 ---
 
 ## 6. CE QUE TU DOIS RENDRE
+
+### La règle du jeu (elle vient d'un échec réel)
+
+- **Exécute** : le module est joint avec ce document (`modules/incises.py`).
+  Fais-le tourner sur tes phrases, et donne la **sortie réelle** (texte avant →
+  texte après). Une proposition non testée ne sera pas retenue : c'est ce qui a
+  coulé le second assistant du 19/09.
+- **Explique par quelle étape le défaut passe** (A, B, C, D, E ou F).
+- **Mesure ce que tu peux mesurer**, et **dis clairement quand tu ne peux pas** :
+  les textes des livres restent privés, donc ne fabrique pas de statistiques.
+- **Trois propositions maximum**, classées par (gain attendu / risque de casser).
+  Une règle simple et vérifiable vaut mieux qu'une réécriture élégante.
+- Le **garde-fou** à ne jamais franchir : une version naïve essayée le 19/09
+  abîmait **78 % des phrases qu'elle touchait** (588 sur 756). On préfère une
+  incise lue à une réplique amputée.
 
 Un tableau, une ligne par cas trouvé :
 

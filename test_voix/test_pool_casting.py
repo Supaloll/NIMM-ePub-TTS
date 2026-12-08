@@ -95,8 +95,14 @@ def main_test():
     vc.definir_voix_edge(main.FRENCH_VOICES)
 
     print("1) pool compose par paliers d'etoiles, Qwen (jumelles de Kyutai) puis Edge puis Kokoro")
+    print("   ... et, depuis le 21/11/2026, les voix a ROLE RESERVE (etranger) passent")
+    print("   APRES toutes les autres : c'est un critere AVANT les etoiles (decision de Laurent)")
     for genre, pool in (("F", vc.DEDICATED_VOICES_F), ("M", vc.DEDICATED_VOICES_M)):
-        cles = [(-etoiles(v), RANG_FAMILLE[famille(v)]) for v in pool]
+        # Cle de tri : d'abord « reservee ou non », PUIS le palier d'etoiles, PUIS
+        # la famille de moteur. Le premier critere est celui du 21/11/2026 : une
+        # voix etrangere, meme 3 etoiles, vient apres une voix francaise 1 etoile.
+        cles = [(bool(vc._role_en_dernier(v)), -etoiles(v), RANG_FAMILLE[famille(v)])
+                for v in pool]
         assert cles == sorted(cles), "l'ordre des paliers est faux : %s" % cles
         details = []
         for palier in (3, 2, 1):
@@ -141,6 +147,31 @@ def main_test():
                 "%s ne doit plus etre dans le pool : %s" % (prefixe, intrus[:5])
         print("   %s : %d voix Qwen en tete (aucune Kyutai, XTTS ni NeuTTS)"
               % (genre, sum(1 for v in pool if v.startswith("qwen:"))))
+
+    print("4 bis) voix a ROLE RESERVE apres toutes les autres (21/11/2026)")
+    # Question de Laurent du 21/11/2026 : « la qualite prime, puis le role
+    # etranger doit etre conditionne au fait qu'un personnage est explicitement
+    # vu comme etranger ». Les fiches du casting n'ont que genre et age, donc
+    # le pool ne sait pas encore reconnaitre un personnage etranger : en
+    # attendant, ces voix passent EN DERNIER. Elles restent dans le pool (un
+    # livre qui en a besoin les trouve) et restent choisissables a la main.
+    for genre, pool in (("F", vc.DEDICATED_VOICES_F), ("M", vc.DEDICATED_VOICES_M)):
+        reservees = [v for v in pool if vc._role_en_dernier(v)]
+        if reservees:
+            premier = min(pool.index(v) for v in reservees)
+            intrus = [v for v in pool[premier:] if not vc._role_en_dernier(v)]
+            assert not intrus, \
+                "des voix non reservees passent apres une reservee %s : %s" \
+                % (genre, intrus[:5])
+            # ... et elles ne sont pas MELANGEES : tout le bloc reserve est a la fin.
+            assert pool[premier:] == reservees, \
+                "le bloc des voix reservees n'est pas d'un seul tenant %s" % genre
+        print("   %s : %d voix reservees sur %d, toutes en fin de pool"
+              % (genre, len(reservees), len(pool)))
+        roles = sorted({(vc.lire_annotations_voix().get(v)
+                         or vc.lire_annotations_voix().get(vc._jumelle_neutts(v))
+                         or {}).get("role") or "(vide)" for v in reservees})
+        print("      roles concernes : %s" % ", ".join(roles))
 
     print("5) attribution automatique (6 personnages importants)")
     fiche = [

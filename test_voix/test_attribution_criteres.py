@@ -11,7 +11,8 @@ Ce que le script verifie :
      une voix grave / de vieux, un JEUNE une voix jeune ;
   4. les voix figees (verrou, saga) sont respectees a la lettre ;
   5. le resultat est DETERMINISTE ;
-  6. `par_criteres=False` redonne l'ancien tri par paliers d'etoiles ;
+  6. `par_criteres=False` redonne le tri par paliers d'etoiles (avec, depuis
+     le 21/11/2026, les voix a role reserve -- les voix etrangeres -- en dernier) ;
   7. le re-cast du serveur relit bien l'AGE des personnages (cast_fiche).
 
 Aucune ecriture en base : le test n'appelle que la fonction d'attribution.
@@ -180,7 +181,8 @@ def verifications():
              attribution3 == attribution, 'resultats differents')
 
     print('')
-    print('6) par_criteres=False redonne l ancien tri par paliers')
+    print('6) par_criteres=False redonne le tri par paliers '
+          '(voix a role reserve en dernier)')
     ancien = voice_casting.assign_voices(personnages, compte, par_criteres=False)
     verifier('le vieux seigneur prend la tete du pool par paliers',
              ancien['Vieux_seigneur']['voice_id']

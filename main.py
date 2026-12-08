@@ -115,7 +115,8 @@ def init_db():
             date_added           TEXT DEFAULT (datetime('now')),
             multi_voice_enabled  INTEGER DEFAULT 0,
             cast_status          TEXT DEFAULT 'none',
-            decoupe_dialogue      INTEGER DEFAULT 0
+            decoupe_dialogue      INTEGER DEFAULT 0,
+            decoupe_recolle       INTEGER DEFAULT 0
         )
     """)
     # Ajout non destructif de la colonne "saga" -- regroupe des tomes
@@ -167,6 +168,17 @@ def init_db():
     # enregistres). Voir modules/decoupage.py (REGLE_DIALOGUE).
     if "decoupe_dialogue" not in books_cols:
         conn.execute("ALTER TABLE books ADD COLUMN decoupe_dialogue INTEGER DEFAULT 0")
+    # Ajout non destructif de la colonne "decoupe_recolle" (18/11/2026, retour
+    # d'un relecteur exterieur, mesure de Laurent) : les morceaux de 3 caracteres
+    # ou moins (guillemet fermant isole, « 1. », « Va. », « Il… ») ne sont plus
+    # JETES mais RECOLLES a un voisin. Mesure du 18/11/2026 : 9 663 guillemets
+    # fermants recuperes sur 18 livres, et 17 livres sur 18 SANS un seul index
+    # decale (donc sans migration). 0 = decoupage d'origine : aucun livre deja
+    # caste ne bouge d'un caractere. Voir modules/decoupage.py
+    # (REGLE_ACTUELLE_RECOLLE, REGLE_DIALOGUE_RECOLLE) et `correspondance()`,
+    # qui donne la table ancien index -> nouvel index quand il faut migrer.
+    if "decoupe_recolle" not in books_cols:
+        conn.execute("ALTER TABLE books ADD COLUMN decoupe_recolle INTEGER DEFAULT 0")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS progress (
             user_id          INTEGER NOT NULL,
@@ -1883,15 +1895,35 @@ def _mode_dialogue(book) -> bool:
         return False
 
 
+def _mode_recolle(book) -> bool:
+    """Ce livre RECOLLE-t-il ses petits morceaux (18/11/2026) ?
+
+    Meme tolerance que `_mode_dialogue` : un livre sans la colonne (base non
+    migree, ou appelant qui ne l'a pas demandee) repond NON -- donc decoupage
+    d'origine, jamais une surprise.
+    """
+    try:
+        return bool(book["decoupe_recolle"])
+    except (KeyError, IndexError, TypeError):
+        return False
+
+
 def _regle_du_livre(book) -> str:
     """Regle de decoupage a utiliser pour ce livre (`modules/decoupage.py`).
 
     C'est UNE seule regle par livre, et elle doit etre la meme partout : au
     casting (les numeros enregistres dans `speaker_attribution`), dans la page
     (`_buildSentences`), dans la recherche et dans l'extrait des repliques.
+
+    Les deux reglages se COMBINENT (18/11/2026) : le recollage est une variante
+    de la meme regle de base, pas une troisieme facon de decouper.
     """
-    from modules.decoupage import REGLE_ACTUELLE, REGLE_DIALOGUE
-    return REGLE_DIALOGUE if _mode_dialogue(book) else REGLE_ACTUELLE
+    from modules.decoupage import (REGLE_ACTUELLE, REGLE_DIALOGUE,
+                                   REGLE_ACTUELLE_RECOLLE,
+                                   REGLE_DIALOGUE_RECOLLE)
+    if _mode_dialogue(book):
+        return REGLE_DIALOGUE_RECOLLE if _mode_recolle(book) else REGLE_DIALOGUE
+    return REGLE_ACTUELLE_RECOLLE if _mode_recolle(book) else REGLE_ACTUELLE
 
 
 def _livre_jamais_attribue(conn, book_id: int) -> bool:
@@ -1917,9 +1949,12 @@ def _regle_pour_casting(book, jamais_attribue: bool) -> str:
     mesure est faible (moins de 1 % : +375 morceaux sur 24 841 pour « 22/11/63 »),
     mais un prix affiche doit dire la verite.
     """
-    from modules.decoupage import REGLE_ACTUELLE, REGLE_DIALOGUE
-    return REGLE_DIALOGUE if (_mode_dialogue(book) or jamais_attribue) \
-        else REGLE_ACTUELLE
+    from modules.decoupage import (REGLE_ACTUELLE, REGLE_DIALOGUE,
+                                   REGLE_ACTUELLE_RECOLLE,
+                                   REGLE_DIALOGUE_RECOLLE)
+    if _mode_dialogue(book) or jamais_attribue:
+        return REGLE_DIALOGUE_RECOLLE if _mode_recolle(book) else REGLE_DIALOGUE
+    return REGLE_ACTUELLE_RECOLLE if _mode_recolle(book) else REGLE_ACTUELLE
 
 
 async def _process_remaining_chapters(book_id: int, chapters: list, fiche_depart: list, premier_resultat: dict, premier_index: int, provider: str = "gemini", voix_figees: dict = None, regle: str = None) -> None:
