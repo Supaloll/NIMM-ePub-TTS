@@ -179,6 +179,16 @@ def init_db():
     # qui donne la table ancien index -> nouvel index quand il faut migrer.
     if "decoupe_recolle" not in books_cols:
         conn.execute("ALTER TABLE books ADD COLUMN decoupe_recolle INTEGER DEFAULT 0")
+    # Ajout non destructif de la colonne "chapter_words" (08/12/2026, remarque de
+    # Laurent : les barres de progression de la bibliotheque faisaient TOUTES la
+    # meme longueur, donc elles disaient seulement « livre entame »).
+    # Elle garde le nombre de mots de chaque chapitre, a la suite, separes par des
+    # virgules : « 1200,3400,... ». C'est ce qui permet de calculer un pourcentage
+    # d'avancee SANS rouvrir l'EPUB a chaque affichage de la bibliotheque (mesure
+    # du 08/12/2026 : 5,5 s pour les 18 livres). Vide = pas encore rempli : la
+    # barre reste alors a zero, et l'outil `_remplir_chapitres_livres.py` remplit.
+    if "chapter_words" not in books_cols:
+        conn.execute("ALTER TABLE books ADD COLUMN chapter_words TEXT DEFAULT ''")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS progress (
             user_id          INTEGER NOT NULL,
@@ -832,6 +842,51 @@ async def list_users():
 
 # --- Bibliothèque ---
 
+def _liste_mots_des_chapitres(epub_path: str) -> str:
+    """Nombre de mots de chaque chapitre, sur une seule ligne : « 1200,3400,... ».
+
+    Sert au pourcentage d'avancee de la bibliotheque (demande de Laurent,
+    08/12/2026). Le calcul se fait UNE fois par livre -- a l'import, ou par
+    l'outil `_remplir_chapitres_livres.py` pour les livres deja en base -- parce
+    que rouvrir l'EPUB a chaque affichage de la bibliotheque coutait 5,5 s pour
+    18 livres (mesure du 08/12/2026). Renvoie '' si le fichier est illisible :
+    la barre reste alors a zero, ce qui n'empeche pas de lire le livre.
+    """
+    from core.epub_parser import get_chapters
+    try:
+        chapitres = get_chapters(epub_path)
+    except Exception:
+        return ""
+    return ",".join(str(len(chapitre["text"].split())) for chapitre in chapitres)
+
+
+def _pourcentage_avancee(chapitres_mots: str, chapter_index) -> int:
+    """Pourcentage d'avancee dans un livre, arrondi a l'entier (0 a 100).
+
+    `chapitres_mots` est la liste laissee par `_liste_mots_des_chapitres`, et
+    `chapter_index` le chapitre ou la lecture reprend (None = livre jamais
+    ouvert, donc 0 %).
+
+    On mesure la position au POIDS DES MOTS, pas au numero de chapitre : dans un
+    meme livre les chapitres vont de 1 000 a 40 000 mots (mesure du 08/12/2026
+    sur les 18 livres), donc un simple « chapitre 3 sur 38 » annoncerait 8 % la
+    ou le lecteur est a 3 %. La position retenue est le DEBUT du chapitre en
+    cours : c'est volontairement approximatif -- Laurent demande « a peu pres ou
+    j'en suis », pas au pixel pres.
+    """
+    if chapter_index is None or not chapitres_mots:
+        return 0
+    try:
+        mots = [int(nombre) for nombre in chapitres_mots.split(",") if nombre.strip()]
+    except ValueError:
+        return 0
+    total = sum(mots)
+    if total <= 0:
+        return 0
+    avant = sum(mots[:max(0, min(int(chapter_index), len(mots)))])
+    return max(0, min(100, round(100 * avant / total)))
+
+
 @app.get("/api/books")
 async def list_books(user_id: int):
     conn = get_db()
@@ -843,7 +898,16 @@ async def list_books(user_id: int):
         ORDER BY p.last_read DESC, b.date_added DESC
     """, (user_id,)).fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+    livres = []
+    for row in rows:
+        livre = dict(row)
+        # La barre de progression de la bibliotheque est calculee ICI (08/12/2026) :
+        # le navigateur recoit un simple nombre, et la liste des mots par chapitre
+        # ne sort pas de la base.
+        livre["progress_pct"] = _pourcentage_avancee(
+            livre.pop("chapter_words", ""), livre.get("chapter_index"))
+        livres.append(livre)
+    return livres
 
 @app.post("/api/books/upload")
 async def upload_book(user_id: int, file: UploadFile = File(...)):
@@ -869,10 +933,15 @@ async def upload_book(user_id: int, file: UploadFile = File(...)):
             cover_path = cover_filename
 
     conn = get_db()
+    # Le poids de chaque chapitre est note A L'IMPORT (08/12/2026) : c'est ce qui
+    # permet a la barre de progression de la bibliotheque de dire « 42 % du livre »
+    # sans rouvrir l'EPUB a chaque affichage de la liste.
+    chapitres_mots = _liste_mots_des_chapitres(str(dest))
     cursor = conn.execute(
-        "INSERT INTO books (user_id, filename, title, author, cover_path) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO books (user_id, filename, title, author, cover_path, chapter_words)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
         (user_id, file.filename, meta.get("title", file.filename),
-         meta.get("author", "Auteur inconnu"), cover_path)
+         meta.get("author", "Auteur inconnu"), cover_path, chapitres_mots)
     )
     book_id = cursor.lastrowid
     conn.commit()

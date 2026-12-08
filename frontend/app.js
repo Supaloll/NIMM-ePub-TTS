@@ -1344,7 +1344,16 @@ function renderLibrary(books) {
     bar.className = 'book-progress-bar';
     const fill = document.createElement('div');
     fill.className = 'book-progress-fill';
-    fill.style.width = (book.chapter_index && book.chapter_index > 0) ? '35%' : '0%';
+    // Longueur de la barre = vraie avancee dans le livre (08/12/2026, remarque de
+    // Laurent : toutes les barres faisaient la meme longueur, elles disaient donc
+    // seulement « livre entame »). Le serveur envoie `progress_pct`, calcule sur le
+    // nombre de mots de chaque chapitre, donc sur la vraie place dans le livre.
+    // Un livre a peine commence vaut 0 ou 1 % : la barre garde alors 2 % de long,
+    // sinon elle serait invisible et on ne verrait plus qu'il est entame.
+    const pct  = Number(book.progress_pct) || 0;
+    const ouvert = book.chapter_index !== null && book.chapter_index !== undefined;
+    fill.style.width = (ouvert && pct < 2) ? '2%' : pct + '%';
+    if (ouvert) bar.title = pct > 0 ? 'Environ ' + pct + ' % du livre' : 'Début du livre';
     bar.appendChild(fill);
 
     info.appendChild(titleEl);

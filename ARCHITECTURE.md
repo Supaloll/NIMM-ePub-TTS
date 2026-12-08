@@ -354,6 +354,17 @@ multi_voice_enabled INTEGER DEFAULT 0   -- toggle par livre
 cast_status          TEXT DEFAULT 'none' -- none / processing:n/N / done / error
 ```
 
+**books** — gagne une colonne pour la barre de progression de la bibliothèque
+(08/12/2026) :
+```
+chapter_words TEXT DEFAULT ''   -- nombre de mots de chaque chapitre : "1200,3400,..."
+```
+Vide = pas encore rempli (la barre reste alors à 0). Écrite **une fois** : à
+l'import d'un livre (`upload_book`), et par l'outil `_remplir_chapitres_livres.py`
+pour les livres déjà en base. Elle sert à calculer le pourcentage d'avancee
+affiché sur les cartes de livres — voir « La barre de progression des cartes de
+livres » plus bas.
+
 **voices** (nouvelle, session voix multiples) — voix + pitch définitifs
 par personnage, un livre à la fois :
 ```
@@ -582,6 +593,44 @@ Vérification : `test_voix/test_couverture_mobile.py` (Playwright/Chromium, sans
 serveur : injecte le vrai `frontend/styles.css`, 12 livres, texte normal puis
 agrandi à 130 % et 200 %). Avant correctif : 12/12 cartes écrasées (115 px de
 haut pour 340 à 414 px de contenu). Après : 0/12, vignette au ratio attendu.
+
+#### La barre de progression des cartes de livres (08/12/2026)
+
+Remarque de Laurent : « ces barres font toutes la même taille, donc elles ne
+représentent pas le niveau d'avancement — elles disent juste que le livre a été
+entamé ». C'était exact : `renderLibrary` (`frontend/app.js`) écrivait une
+largeur **fixe** de 35 % dès que `chapter_index > 0`.
+
+La barre reçoit maintenant un pourcentage réel, calculé côté serveur :
+`list_books()` (`main.py`) ajoute **`progress_pct`** à chaque livre, et
+`renderLibrary` le met directement dans `fill.style.width`. Règles du calcul
+(`_pourcentage_avancee`) :
+
+- position mesurée au **poids des mots**, pas au numéro de chapitre :
+  `_liste_mots_des_chapitres()` note le nombre de mots de chaque chapitre dans
+  la colonne `books.chapter_words` (`"1200,3400,..."`), et le pourcentage est la
+  part des mots **avant** le chapitre en cours (`progress.chapter_index`). Sur
+  un même livre les chapitres vont de 1 000 à 40 000 mots : un simple
+  « chapitre 3 sur 38 » annoncerait 8 % là où le lecteur est à 3 % ;
+- la position est prise **au début** du chapitre en cours — volontairement
+  approximative, pas au pixel ; livre jamais ouvert (`chapter_index` NULL) →
+  0 % ; résultat arrondi à l'entier et borné à 0-100 ;
+- un livre à peine commencé donne 0 ou 1 % (plusieurs livres ont de faux
+  chapitres de 20 à 150 mots en tête, et la lecture y repart du début). La carte
+  garde alors **2 %** de barre, pour ne pas perdre le signal « entamé » ;
+  l'infobulle (`bar.title`) dit « Environ N % du livre » ou « Début du livre ».
+
+*Pourquoi une colonne, et pas un calcul à chaque affichage* : compter les
+chapitres d'un livre oblige à rouvrir l'EPUB (`core/epub_parser.get_chapters`) —
+mesuré le 08/12/2026 à **5,5 s pour les 18 livres**, à chaque affichage de la
+bibliothèque. La liste est donc écrite **une fois** : à l'import, et pour les
+livres déjà en base par l'outil `_remplir_chapitres_livres.py` (idempotent,
+`--tout` pour recalculer ; il a rempli les **18/18** le 08/12/2026).
+
+*Vérification* : `_verifier_barre_progression.py` (lecture seule) appelle la
+vraie route `/api/books` et contrôle les pourcentages des livres réels plus huit
+cas construits à la main (`_pourcentage_avancee`). La liste des mots ne part
+**jamais** vers le navigateur : `list_books()` la retire de la réponse.
 
 #### Pas de framework
 HTML/CSS/JS vanilla. Même approche que NIMM.
