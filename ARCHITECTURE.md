@@ -173,7 +173,6 @@ nimm-epub/
 │   └── LIRE_MOI.md        — Mode d'emploi + ATTRIBUTION.md (licences)
 ├── test_voix/             — L'atelier : les tests, les mesures, les bancs d'écoute (voir son LIRE_MOI.md)
 ├── Extraits de voix/      — Les extraits de voix libres de droits, sources des clonages (hors Git)
-├── copie_pour_Claude/     — La « copie pour Claude » : copies plates des fichiers à relire (hors Git, regénérable)
 ├── frontend/
 │   ├── index.html         — Interface unique : bibliothèque + lecteur (+ version de cache `?v=`)
 │   ├── app.js             — Logique client : navigation, lecture, casting, RSVP, mode dialogue

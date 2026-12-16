@@ -305,11 +305,7 @@ test_voix/_diag_lecteur_err.txt
 # Les phrases de l'essai des nombres (03/10/2026) : ce sont des phrases REELLES
 # d'un roman du commerce, ecrites en UTF-8 pour ne pas perdre les accents.
 test_voix/_diag_phrases.txt
-# La « copie pour Claude » (01/10/2026) est un dossier GENERE : il est vide puis
-# recopie a chaque synchro (test_copie_claude.py le verifie). Sa place n'est pas
-# dans le depot -- il doublerait tous les documents du projet.
-copie_pour_Claude/
-# Le BACKLOG reduit aux items OUVERTS, lui aussi genere par
-# `_extraire_backlog_ouvert.py` : meme raison.
+# Le BACKLOG reduit aux items OUVERTS, genere par `_extraire_backlog_ouvert.py` :
+# il doublerait le BACKLOG, sa place n'est pas dans le depot.
 BACKLOG_ouvert.md
 

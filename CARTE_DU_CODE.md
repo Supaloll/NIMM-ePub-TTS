@@ -221,12 +221,9 @@ plutôt que de les supposer, et **copier la base** avant toute écriture
    `--je-paie` (`test_voix/_PAYANT_recaster_un_livre.py`).
 8. **Les commandes qui dépassent ~25 s partent en tâche de fond** avec leur
    sortie dans un journal, sinon la commande expire et on croit à un échec.
-9. **La « copie pour Claude »** se lance en fin de session :
-   `python _synchroniser_copie_claude.py` ; la liste de ce qui est copié est
-   `copie_pour_Claude_liste.txt` (à compléter quand un document neuf doit partir).
-10. **Les règles de travail** (la collaboration, les garde-fous, l'encodage) sont
-    dans `.clinerules` : Partie A pour la façon de travailler avec Laurent,
-    Partie B pour la technique de ce projet.
+9. **Les règles de travail** (la collaboration, les garde-fous, l'encodage) sont
+   dans `.clinerules` : Partie A pour la façon de travailler avec Laurent,
+   Partie B pour la technique de ce projet.
 
 ## 8. Où lire la suite
 

@@ -15,10 +15,11 @@ Ce fichier a **deux parties**, et c'est voulu :
 
 # PARTIE A — Collaboration
 
-_Partie A — version du 01/10/2026 (ajout de la **« copie pour Claude »** en fin de
-session — le même ajout est à répercuter dans l'atelier NIMM Voix, où la même
-synchro tourne avec le préfixe `VOIX`). Version précédente : 23/09/2026 (le
-carnet de session). Le fond n'a pas bougé depuis le 16/09/2026._
+_Partie A — version du 16/12/2026 (retrait de la **« copie pour Claude »** en fin
+de session, sur décision de Laurent : il donne désormais le dossier du projet
+directement à Claude pour Windows — le même retrait est à répercuter dans
+l'atelier NIMM Voix). Version précédente : 01/10/2026 (ajout de la « copie pour
+Claude »). Le fond n'a pas bougé depuis le 16/09/2026._
 
 ## Deux maximes de Laurent, pour lire ce fichier
 
@@ -141,14 +142,6 @@ français (décision + risques). Le test terrain de Laurent est le filet final.
   de le retrouver.
 - **Fin** : le récap dit toujours (1) ce qui a changé, (2) comment le vérifier,
   (3) ce qui reste à faire — avec des émojis, puisqu'il les aime là.
-- **La « copie pour Claude » (demandée par Laurent le 01/10/2026)** : **après la
-  dernière modification de la session** (et avant le récap final), lancer la
-  synchro — `python _synchroniser_copie_claude.py` (double-clic
-  `SYNCHRO_COPIE_CLAUDE.cmd` pour Laurent) — puis **le dire dans le récap** :
-  « **synchro faite, N fichiers, X Ko** ». Si la session a aussi touché l'atelier
-  NIMM Voix, lancer **sa** synchro aussi. Le script **préfixe** chaque copie par
-  le projet (`EPUB__`, `VOIX__`) pour que les deux se glissent dans le **même**
-  projet Claude sans s'écraser.
 
 ## Honnêteté technique
 - **Quand un test dément une hypothèse, le dire franchement** et l'écrire dans
@@ -257,6 +250,7 @@ _Ces règles sont propres à NIMM ePub ; l'atelier NIMM Voix a les siennes._
 
 ## Architecture
 - Architecture : main.py orchestre tout — epub_parser.py et tts.py sont appelés depuis main.py uniquement
+- **Carte du code** : `CARTE_DU_CODE.md` (16/12/2026, demandée par Laurent) — « je cherche quoi → je regarde où » : le fichier et le **nom exact** de chaque fonction, route, colonne, élément de page. **À lire avant de chercher** : l'outil de recherche plein dépôt expire sur ce dépôt (30 s dépassées le 16/12/2026), et `ARCHITECTURE.md` dit *pourquoi*, pas *où aller vite*. Ses repères sont vérifiés par `test_voix/test_carte_du_code.py` : la carte ne peut pas mentir en silence.
 
 ## Scripts de vérification
 - Toujours tester l'encodage avant de lancer un script sur la base
