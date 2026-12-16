@@ -19,6 +19,10 @@
 # --- Les documents du projet ---
 ARCHITECTURE.md
 BACKLOG.md
+# CARTE_DU_CODE.md (16/12/2026) : la carte d'orientation -- « je cherche quoi ->
+# je regarde ou » : une page de reperes fichier -> nom exact (fonction, route,
+# colonne, element de page), verifies par test_voix/test_carte_du_code.py.
+CARTE_DU_CODE.md
 MOTEURS_DE_VOIX.md
 METHODE_DE_TRAVAIL.md
 PROBLEMATIQUE_decoupage_voix.md

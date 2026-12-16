@@ -12,6 +12,11 @@ tâches à faire vivent dans `BACKLOG.md`, pas ici. Pour s'y retrouver :
   vérifiable (fichiers, fonctions, routes, colonnes, réglages) : c'est ce qu'il
   faut lire en premier. Tout ce qui suit est la **chronique datée** — pourquoi on
   l'a fait, les mesures, les leçons ;
+- **la carte d'orientation** (`CARTE_DU_CODE.md`, 16/12/2026) va droit au but :
+  « je cherche quoi → je regarde où », avec le fichier et le **nom exact** de la
+  fonction, de la route, de la colonne ou de l'élément de page — ses repères sont
+  vérifiés par `test_voix/test_carte_du_code.py`. Ce document-ci dit **pourquoi** ;
+  la carte dit **où** ;
 - **une date entre parenthèses** marque la session où le sujet a été livré ; les
   noms de code qui n'existent plus y sont écrits « ex-… » ou « les anciennes … » ;
 - **les identifiants du code** (fonction, route, colonne de table) sont entre
@@ -128,6 +133,7 @@ nimm-epub/
 │   ├── corrections.py     — Le JOURNAL des corrections de locuteur (phrase, avant, après, source, date) : la mémoire des écoutes (08/12/2026)
 │   ├── morceaux.py        — Les MORCEAUX de phrase dits par un AUTRE locuteur (la queue « bouche ouverte »), journal (08/12/2026)
 │   ├── signalements.py    — Les SIGNALEMENTS d'écoute : un signet posé sur une phrase pendant la lecture, avec son motif (12/12/2026)
+│   ├── echanges.py        — La PASSE ÉCHANGES : repérer un échange de répliques incohérent (deux personnages dans un même paragraphe-réplique) et le faire relire par l'IA (15/12/2026)
 
 │   └── config.py          — Clés API (data/config.json, hors Git)
 ├── kyutai_service/        — Moteur de voix Kyutai, lancé À PART (Python 3.12 + PyTorch)

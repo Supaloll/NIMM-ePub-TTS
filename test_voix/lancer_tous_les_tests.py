@@ -119,6 +119,12 @@ TESTS_PY = [
     # caste ne peut pas passer en voix multiples. Le pendant cote page est
     # `test_lecteur_unique.js`.
     "test_lecteur_unique.py",
+    # Ajoute le 16/12/2026 : la CARTE DU CODE (CARTE_DU_CODE.md). Une page de
+    # reperes « fichier -> nom exact » n'a qu'un defaut possible, et il est
+    # grave : rester vraie jusqu'au jour ou le code est renomme. Ce test relit
+    # la carte et verifie que chaque fichier cite existe et que chaque nom cite
+    # existe vraiment dans ce fichier.
+    "test_carte_du_code.py",
 ]
 
 

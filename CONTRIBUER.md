@@ -162,6 +162,7 @@ réglage du dernier moteur utilisé est mémorisé (`data/moteur_voix.txt`).
 | Fichier | Contenu |
 |---|---|
 | `README.md` | installation et prise en main, pour l'utilisateur |
+| `CARTE_DU_CODE.md` | la **carte d'orientation** : « je cherche quoi → je regarde où », une page de repères fichier → nom exact (vérifiés par `test_voix/test_carte_du_code.py`) |
 | `ARCHITECTURE.md` | la **mémoire technique** : comment chaque pièce fonctionne |
 | `BACKLOG.md` | les décisions, les mesures, ce qui reste à faire |
 | `JOURNAL.md` | le **carnet de session** de l'auteur et de son assistant : ce qui a marqué, session après session. Fichier **local** : il reste sur le PC de l'auteur tant qu'il ne s'est pas rempli (il est dans `.gitignore`) |
