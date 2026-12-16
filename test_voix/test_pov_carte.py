@@ -191,6 +191,103 @@ def main():
          pov.rapprocher('LE NOYE', personnes_saga)['nom'], 'Catelyn_Stark')
     egal('un surnom qui pointe sur un absent du casting est IGNORE (rien a lire)',
          pov.rapprocher('INCONNU', personnes_livre), None)
+
+    print('')
+    print('8) LA DESIGNATION EXPLICITE (table `pov_narrateurs`, 14/12/2026)')
+    # Un chapitre de Terrienne : titre generique, et la premiere ligne commence
+    # par un nom DU CASTING (« Ferlendur ») -- la regle historique donnerait donc
+    # ce chapitre a Ferlendur, ce qui est faux (il est raconte par le narrateur
+    # externe). C'est la designation explicite qui repare ce piege.
+    casting = {'FERLENDUR': {'nom': 'Ferlendur', 'voice_id': 'qwen:FER',
+                             'pitch': '+0Hz', 'rate': '+0%', 'repliques': 51},
+               'ANNE COLLODI': {'nom': 'Anne Collodi', 'voice_id': 'qwen:ANNE',
+                                'pitch': '+0Hz', 'rate': '+0%',
+                                'repliques': 1063}}
+    texte = 'Ferlendur Apr\u00e8s avoir enlac\u00e9 Anne une derni\u00e8re fois...'
+    sans = pov.resoudre_chapitre('Chapitre 22', texte, casting)
+    egal('sans designation : la regle historique prend Ferlendur (le piege)',
+         sans['candidat'], 'FERLENDUR')
+    externe = pov.resoudre_chapitre('Chapitre 22', texte, casting,
+                                    {'narrateur': 'externe'})
+    egal('designe « externe » : la designation ARRETE la regle (aucun POV)',
+         (externe['candidat'], externe['personnage'], externe['source']),
+         (None, None, 'table'))
+    anne = pov.resoudre_chapitre('Chapitre 3', 'Des danseurs...', casting,
+                                 {'narrateur': 'Anne Collodi'})
+    egal('designe par un NOM : le personnage du casting est retrouve',
+         (anne['candidat'], anne['personnage']['nom'], anne['source']),
+         ('ANNE COLLODI', 'Anne Collodi', 'table'))
+    inconnu = pov.resoudre_chapitre('Chapitre 3', 'Des danseurs...', casting,
+                                    {'narrateur': 'Personne Inconnue'})
+    egal('un nom ABSENT du casting ne trouve personne (la page le dira)',
+         inconnu['personnage'], None)
+    verifier('« externe » se reconnait en majuscules, en minuscules ou en clair',
+             pov.est_externe('EXTERNE') and pov.est_externe('externe')
+             and pov.est_externe('Narrateur externe')
+             and not pov.est_externe('Ferlendur'), '')
+    # La table elle-meme, creee par LA MEME fonction que le serveur.
+    pov.creer_table_narrateurs(conn)
+    conn.execute('INSERT INTO pov_narrateurs (book_id, chapter_index, narrateur,'
+                 ' source, preuve) VALUES (1, 7, ?, ?, ?)',
+                 ('externe', 'ia', '3e personne'))
+    egal('la table rend la designation du livre',
+         pov.narrateurs_du_livre(conn, 1)[7]['narrateur'], 'externe')
+    egal('... et rien pour un autre livre',
+         pov.narrateurs_du_livre(conn, 2), {})
+    egal('une base SANS la table ne plante pas (la regle d avant)',
+         pov.narrateurs_du_livre(sqlite3.connect(':memory:'), 1), {})
+    egal('un chapitre « externe » n entre PAS dans la carte de la page',
+         '7' in pov.carte_pour_api([{'index': 7, 'candidat': None,
+                                     'source': 'table', 'personnage': None}]),
+         False)
+    print('')
+    print('9) LA FICHE DE NARRATION : mesure, extraits, filtre (14/12/2026)')
+    egal('une phrase a la 1re personne est comptee',
+         pov.mesure_premiere_personne(['Je marche sans me retourner.',
+                                       'Il fait froid.']), 50.0)
+    egal('un chapitre tout a la 3e personne : 0 %',
+         pov.mesure_premiere_personne(['Il partit.', 'Elle revint.']), 0.0)
+    egal('sans phrase, la mesure est 0 (jamais une division par zero)',
+         pov.mesure_premiere_personne([]), 0.0)
+    debut, milieu, fin = pov.extraits_de_narration(
+        ['Phrase %d.' % n for n in range(40)])
+    verifier('les trois extraits sont rendus, dans l ordre du recit',
+             debut.startswith('Phrase 0.') and fin.startswith('Phrase 36.')
+             and bool(milieu))
+    verifier('un chapitre court ne donne que le debut (pas de milieu ni de fin)',
+             pov.extraits_de_narration(['Une phrase.'])[1:] == ('', ''))
+    verifier('deux familles de chapitres : le livre ALTERNE',
+             pov.alterne_narration({1: 35.0, 2: 2.0, 3: 38.0, 4: 0.0}))
+    verifier('tous a la 3e personne : pas d alternance (un seul narrateur)',
+             not pov.alterne_narration({1: 2.0, 2: 0.0, 3: 4.5}))
+    verifier('tous a la 1re personne : pas d alternance non plus',
+             not pov.alterne_narration({1: 35.0, 2: 38.0, 3: 36.0}))
+    verifier('un chapitre isole ne fait pas une alternance',
+             not pov.alterne_narration({1: 35.0, 2: 0.0, 3: 2.0}))
+    pov.enregistrer_narrateur(conn, 1, 9, 'Bran_Stark', 'ia', 'test')
+    egal('enregistrer_narrateur ecrit la designation',
+         pov.narrateurs_du_livre(conn, 1)[9]['narrateur'], 'Bran_Stark')
+    pov.enregistrer_narrateur(conn, 1, 9, 'externe', 'humain', 'impose')
+    egal('... et remplace celle du meme chapitre',
+         pov.narrateurs_du_livre(conn, 1)[9]['narrateur'], 'externe')
+    try:
+        pov.enregistrer_narrateur(conn, 1, 9, '')
+        refus = False
+    except ValueError:
+        refus = True
+    verifier('enregistrer_narrateur refuse une designation vide', refus)
+    # Le PROMPT du casting : inchange sans fiche, et il DIT qui raconte avec.
+    from modules.voice_casting import _build_prompt
+    phrase = [{'id': 0, 'texte': 'Une phrase.'}]
+    sans = _build_prompt([], phrase)
+    verifier('sans fiche de narration, le prompt du casting ne dit rien de plus',
+             "information donnee par" not in sans)
+    avec = _build_prompt([], phrase, {'narrateur': 'Anne Collodi'})
+    verifier('avec la fiche, le prompt DIT qui raconte le chapitre',
+             'NARRATION DE CE CHAPITRE' in avec and 'Anne Collodi' in avec)
+    externe = _build_prompt([], phrase, {'narrateur': 'externe'})
+    verifier('... et distingue le narrateur externe',
+             'externe' in externe and 'pas un personnage' in externe)
     conn.close()
 
     print('')

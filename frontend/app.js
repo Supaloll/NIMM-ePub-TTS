@@ -21,6 +21,17 @@ let _incisesChapitre = -1;        // chapitre dont `_chapterIncises` vient
 // il part en tache de fond, et seule la CONSTRUCTION DE LA PLAYLIST l'attend --
 // voir `_runTTS`). `null` quand il n'y a rien en attente.
 let _incisesEnCours  = null;
+// LES MORCEAUX DÉCIDÉS (08/12/2026) : les bouts de phrase dont on a tranché
+// qu'ils ne sont PAS prononcés par le personnage (« bouche ouverte », après
+// l'incise « fit Virgil »). Même principe que les incises -- le serveur donne les
+// positions, la page coupe -- avec DEUX différences : ils viennent de
+// `sentence_parts` (décidés par une IA ciblée ou par l'oreille), et ils
+// s'appliquent TOUJOURS, même quand le livre est réglé sur « incises muettes » :
+// ce n'est pas une incise qu'on choisit de taire, c'est du texte du livre qu'il
+// faut lire -- par le narrateur au lieu du personnage.
+let _chapterMorceaux  = {};
+let _morceauxChapitre = -1;
+let _morceauxEnCours  = null;
 // Le livre ouvert est-il réglé sur « incises lues par le narrateur » ?
 // (colonne `books.incises_narrateur`). Faux = comportement historique : l'incise
 // de parole est retirée du texte lu.
@@ -1060,14 +1071,27 @@ const TITRE_NARRATEUR_CHAPITRE =
   'Qui lit la narration ?\n'
   + 'unique = un seul narrateur pour tout le livre (le menu du haut) ;\n'
   + 'par chapitre = la voix du personnage qui raconte ce chapitre.';
+// Ce que le bouton dit quand le livre est en « lecteur unique » (16/12/2026) :
+// le réglage n'a plus d'effet, mais il n'est PAS effacé.
+const TITRE_NARRATEUR_CHAPITRE_NEUTRALISE =
+  'En « lecteur unique », une seule voix lit tout le livre (narration et '
+  + 'répliques) : ce réglage est mis de côté. Repassez en voix multiples pour '
+  + 'le retrouver — il est conservé.';
 
 function _majBoutonNarrateurChapitre() {
   const bouton = document.getElementById('narrateur-chapitre-btn');
   if (!bouton) return;
-  bouton.textContent = (_narrateurParChapitre ? '\uD83C\uDFAD ' : '\uD83D\uDCD6 ')
-    + (_narrateurParChapitre ? LIBELLE_NARRATEUR_CHAPITRE : LIBELLE_NARRATEUR_UNIQUE);
-  bouton.title = TITRE_NARRATEUR_CHAPITRE;
-  bouton.setAttribute('aria-pressed', _narrateurParChapitre ? 'true' : 'false');
+  // EN « LECTEUR UNIQUE » (16/12/2026), le réglage est NEUTRALISÉ : le bouton le
+  // dit (il affiche « unique ») et se grise, pour que ça se voie. Le réglage
+  // lui-même n'est pas effacé : on le retrouve en revenant aux voix multiples.
+  const neutralise  = _estLecteurUnique();
+  const parChapitre = _narrateurParChapitre && !neutralise;
+  bouton.textContent = (parChapitre ? '\uD83C\uDFAD ' : '\uD83D\uDCD6 ')
+    + (parChapitre ? LIBELLE_NARRATEUR_CHAPITRE : LIBELLE_NARRATEUR_UNIQUE);
+  bouton.title = neutralise ? TITRE_NARRATEUR_CHAPITRE_NEUTRALISE
+                            : TITRE_NARRATEUR_CHAPITRE;
+  bouton.disabled = neutralise;
+  bouton.setAttribute('aria-pressed', parChapitre ? 'true' : 'false');
 }
 
 // Ce que le livre ouvert a enregistré (0 = unique, 1 = par chapitre).
@@ -1082,6 +1106,9 @@ function _restaurerNarrateurParChapitre(book) {
 // répliques (voir `_voixDuNarrateur`). Aucun accès réseau : tout est en mémoire.
 function _povDuChapitre() {
   if (!_narrateurParChapitre) return null;
+  // LECTEUR UNIQUE (16/12/2026) : une seule voix pour tout, donc AUCUN chapitre
+  // n'a de narrateur à lui -- même si le réglage est resté allumé en base.
+  if (_estLecteurUnique()) return null;
   const pov = _povDuLivre[_currentChapter];
   return (pov && pov.nom) ? pov : null;
 }
@@ -1093,7 +1120,9 @@ function _povDuChapitre() {
 function _messageNarrateurChapitre() {
   const el = document.getElementById('narrateur-chapitre-etat');
   if (!el) return;
-  if (!_narrateurParChapitre) { el.textContent = ''; return; }
+  // En lecteur unique, le réglage est neutralisé : son avertissement n'a plus
+  // lieu d'être (16/12/2026).
+  if (!_narrateurParChapitre || _estLecteurUnique()) { el.textContent = ''; return; }
   const noms = Object.values(_povSansVoix || {});
   if (!noms.length) { el.textContent = ''; return; }
   const seuls = [...new Set(noms)];
@@ -1150,6 +1179,8 @@ async function _enregistrerNarrateurParChapitre() {
 const _btnNarrateurChapitre = document.getElementById('narrateur-chapitre-btn');
 if (_btnNarrateurChapitre) {
   _btnNarrateurChapitre.addEventListener('click', async () => {
+    // En lecteur unique le réglage est neutralisé (le bouton est grisé, 16/12/2026).
+    if (_estLecteurUnique()) return;
     _narrateurParChapitre = !_narrateurParChapitre;
     _majBoutonNarrateurChapitre();
     if (_currentBookData) {
@@ -1196,6 +1227,52 @@ async function _chargerIncises(index) {
   }
 }
 
+// Les MORCEAUX DÉCIDÉS du chapitre (08/12/2026) : même principe que les incises,
+// mais TOUJOURS demandés (ce n'est pas un réglage : ces bouts de phrase doivent
+// être lus par le narrateur, pas par le personnage). Si le serveur ne connaît pas
+// encore ce point d'entrée (ou si le livre n'a aucune décision), on retombe
+// exactement sur la lecture d'avant : la liste reste vide.
+async function _chargerMorceaux(index) {
+  _chapterMorceaux  = {};
+  _morceauxChapitre = index;
+  if (!_currentBookId) return;
+  try {
+    const res = await fetch('/api/books/' + _currentBookId + '/chapter/' + index
+                            + '/morceaux?user_id=' + _currentUserId);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (_morceauxChapitre === index) _chapterMorceaux = data.morceaux || {};
+  } catch (e) {
+    console.warn('Morceaux du chapitre indisponibles :', e);
+  }
+}
+
+// ============================================================
+// LE MODE DE LECTURE : VOIX MULTIPLES OU LECTEUR UNIQUE (16/12/2026)
+// ============================================================
+// Demande de Laurent (16/12/2026) : un livre DÉJÀ CASTÉ doit pouvoir s'écouter
+// d'UNE SEULE VOIX -- « ça me permettra de tester les qualités des voix sur du
+// long terme ». En « lecteur unique », tout le livre (narration ET répliques) est
+// lu par la voix du NARRATEUR, celle du menu du bas.
+//
+// C'EST LE LIVRE QUI LE DIT : `books.multi_voice_enabled` (1 = voix multiples du
+// casting, 0 = lecteur unique). AUCUNE donnée du casting n'est touchée : ni
+// speaker_attribution, ni voices, ni cast_fiche, ni pov_narrateurs. On rebascule
+// en voix multiples sans rien refaire ni repayer ; les audios déjà synthétisés
+// restent dans le cache (chacun porte sa voix).
+//
+// Le drapeau vaut aussi 0 pour un livre JAMAIS CASTÉ : là il n'y a rien d'autre à
+// lire que le narrateur, et la lecture est exactement celle d'avant.
+//
+// `_estLecteurUnique` est la SEULE règle, lue par la LECTURE (`_voiceForSentence`)
+// comme par « qui lit cette phrase » (`_cibleDeLaPhrase`, `_voixDePhrase`) : ce
+// que Laurent change dans le panneau d'une phrase reste ce qu'il entend. Elle est
+// aussi lue par `_voixDuNarrateur`, qui y neutralise le réglage « narrateur par
+// chapitre » (sans le modifier en base) : lecteur unique = UNE voix pour tout.
+function _estLecteurUnique() {
+  return !(_currentBookData && _currentBookData.multi_voice_enabled);
+}
+
 // Voix du NARRATEUR : celle du menu du bas, à SA vitesse (le menu est son
 // réglage, voir `_vitesseDeFiche`). Sert au récit, aux petits rôles -- et, depuis
 // le 22/09/2026, aux incises de parole quand le livre les confie au narrateur.
@@ -1222,7 +1299,13 @@ function _voixDuNarrateur() {
   // connaissent ni `_narrateurParChapitre`, ni `_povDuLivre`, ni
   // `_fichePersonnage`). C'est la même convention que dans `loadChapter` : sans ces
   // variables, on retombe exactement sur le comportement d'avant, la voix du menu.
+  // EN « LECTEUR UNIQUE » (16/12/2026), le réglage « narrateur par chapitre » est
+  // NEUTRALISÉ ICI, à la lecture : une seule voix pour tout, y compris la
+  // narration. Le réglage en base n'est PAS touché -- on le retrouve tel quel en
+  // revenant aux voix multiples. (`typeof` : les tests node extraient cette
+  // fonction du fichier réel, même convention que ci-dessous.)
   if (typeof _narrateurParChapitre !== 'undefined' && _narrateurParChapitre
+      && !(typeof _estLecteurUnique === 'function' && _estLecteurUnique())
       && typeof _povDuLivre !== 'undefined'
       && typeof _fichePersonnage === 'function') {
     const pov = _povDuLivre[_currentChapter];
@@ -1249,17 +1332,49 @@ function _morceauxDeLaPhrase(texte, idx, voixPersonnage) {
     text: t, voice: voix.voice, pitch: voix.pitch, rate: voix.rate, incise: !!incise
   });
   const seule = [piece(texte, voixPersonnage, false)];
-  if (!_incisesNarrateur) return seule;
-  const spans = _chapterIncises[idx];
-  if (!spans || !spans.length) return seule;
 
-  const narrateur = _voixDuNarrateur();
+  // 1. Les MORCEAUX DÉCIDÉS (08/12/2026) : toujours appliqués, même quand le
+  // livre est réglé sur « incises muettes » -- ce n'est pas une incise qu'on
+  // choisit de taire, c'est du texte du livre à lire par le narrateur.
+  const coupures = [];
+  // `typeof` : les tests node isolent cette fonction de app.js (convention du
+  // projet) ; sans la variable, aucune décision n'est appliquée.
+  const decides = (typeof _chapterMorceaux !== 'undefined')
+                  ? _chapterMorceaux[idx] : null;
+  if (decides && decides.length) {
+    const narrateur = _voixDuNarrateur();
+    for (const m of decides) {
+      // m = [début, fin, locuteur]. Seul « narration » est interprété : c'est
+      // tout ce que la passe 1 bis produit aujourd'hui (une IA ou l'oreille
+      // disent « ce bout-là est raconté, pas prononcé »).
+      if (m[2] !== 'narration') continue;
+      coupures.push({ debut: m[0], fin: m[1], voix: narrateur, incise: false });
+    }
+  }
+  // 2. Les INCISES de parole : seulement si le livre les confie au narrateur.
+  if (_incisesNarrateur) {
+    const spans = _chapterIncises[idx];
+    if (spans && spans.length) {
+      const narrateur = _voixDuNarrateur();
+      for (const s of spans) {
+        coupures.push({ debut: s[0], fin: s[1], voix: narrateur, incise: true });
+      }
+    }
+  }
+  if (!coupures.length) return seule;
+
+  // Les deux listes viennent du serveur et ne se recouvrent pas, mais on ne
+  // prend pas le risque : on trie, et toute coupure qui commencerait dans une
+  // autre est ignorée (même garde-fou que `modules/incises.py` -- deux
+  // intervalles qui se chevauchent feraient disparaître du texte).
+  coupures.sort((a, b) => a.debut - b.debut);
   const morceaux  = [];
   let debut = 0;
-  for (const [a, b] of spans) {
-    if (a > debut) morceaux.push(piece(texte.slice(debut, a), voixPersonnage, false));
-    morceaux.push(piece(texte.slice(a, b), narrateur, true));
-    debut = b;
+  for (const c of coupures) {
+    if (c.debut < debut) continue;
+    if (c.debut > debut) morceaux.push(piece(texte.slice(debut, c.debut), voixPersonnage, false));
+    morceaux.push(piece(texte.slice(c.debut, c.fin), c.voix, c.incise));
+    debut = c.fin;
   }
   if (debut < texte.length) morceaux.push(piece(texte.slice(debut), voixPersonnage, false));
 
@@ -1493,6 +1608,9 @@ async function openBook(bookId) {
     await loadChapter(_currentChapter, progress.scroll_position || 0, progress.cursor_idx || 0);
 
     _updateMultivoiceBtn();
+    // Combien de signets sur ce livre ? (bouton « 📌 Signets » du tiroir). On ne
+    // l'attend pas : un compteur ne doit pas retarder l'ouverture du livre.
+    _majCompteSignets();
     if ((_currentBookData.cast_status || 'none').startsWith('processing')) {
       _startCastPolling();
     } else {
@@ -4326,27 +4444,109 @@ document.getElementById('cast-propagate-btn').addEventListener('click', _propaga
 
 function _updateMultivoiceBtn() {
   const btn = document.getElementById('multivoice-btn');
-  if (!_currentBookData) return;
+  const groupe = document.getElementById('multivoice-bascule');
+  const libelleMulti  = document.getElementById('multivoice-libelle-multi');
+  const libelleUnique = document.getElementById('multivoice-libelle-unique');
+  const btnCasting = document.getElementById('cast-open-btn');
+  if (!_currentBookData || !btn) return;
 
   const status = _currentBookData.cast_status || 'none';
+  const caste  = (status === 'done');
+  const multi  = caste && !!_currentBookData.multi_voice_enabled;
 
-  if (status === 'done') {
-    btn.textContent = '🎭 Voix multiples actives';
-    btn.disabled = false;
-    btn.classList.add('active');
-  } else if (status.startsWith('processing')) {
+  // Deux états ne se basculent pas : le casting en cours et l'erreur. Là, les deux
+  // libellés s'effacent (`seul`) et le bouton porte son texte d'avant.
+  const seul = !caste && status !== 'none';
+  if (groupe) groupe.classList.toggle('seul', seul);
+  if (libelleMulti) {
+    libelleMulti.classList.toggle('actif', multi);
+    // « Voix multiples » est GRISÉ tant que le livre n'est pas casté : d'un coup
+    // d'œil, Laurent voit si le livre a déjà été casté (demande du 16/12/2026).
+    libelleMulti.classList.toggle('indisponible', !caste);
+  }
+  if (libelleUnique) libelleUnique.classList.toggle('actif', !multi);
+  // La fenêtre du casting a son propre bouton, pour un livre déjà casté seulement.
+  if (btnCasting) btnCasting.classList.toggle('hidden', !caste);
+
+  if (status.startsWith('processing')) {
     const progress = status.split(':')[1] || '';
     btn.textContent = '🎭 ' + progress;
     btn.disabled = true;
     btn.classList.remove('active');
+    btn.title = 'Casting en cours';
+    btn.setAttribute('aria-label', 'Casting des voix en cours');
   } else if (status === 'error') {
     btn.textContent = '🎭 Erreur, reessayer';
     btn.disabled = false;
     btn.classList.remove('active');
+    btn.title = 'Relancer le casting des voix multiples';
+    btn.setAttribute('aria-label', 'Relancer le casting des voix multiples');
   } else {
-    btn.textContent = '🎭 Voix multiples';
+    // La FLÈCHE dit où en est le mode -- elle pointe vers le côté ACTIF -- et le
+    // clic fait passer à l'autre : « → » en lecteur unique, « ← » en voix
+    // multiples. Un livre non casté ne peut pas être en voix multiples : la flèche
+    // regarde « Lecteur unique », et le clic lance le casting (comportement d'avant).
+    btn.textContent = multi ? '\u2190' : '\u2192';
     btn.disabled = false;
-    btn.classList.remove('active');
+    btn.classList.toggle('active', multi);
+    if (multi) {
+      btn.title = 'Passer au lecteur unique (une seule voix pour tout)';
+      btn.setAttribute('aria-label', 'Passer au lecteur unique');
+    } else if (caste) {
+      btn.title = 'Revenir aux voix multiples du casting';
+      btn.setAttribute('aria-label', 'Passer aux voix multiples');
+    } else {
+      btn.title = 'Lancer le casting des voix multiples';
+      btn.setAttribute('aria-label', 'Lancer le casting des voix multiples');
+    }
+  }
+
+  // Ce que le lecteur d'écran annonce en arrivant sur le groupe : l'état du mode.
+  if (groupe) {
+    groupe.setAttribute('aria-label', 'Mode de lecture : '
+      + (multi ? 'voix multiples'
+               : (caste ? 'lecteur unique, une seule voix pour tout'
+                        : 'pas encore casté, lecture par le lecteur unique')));
+  }
+}
+
+// BASCULE le MODE DE LECTURE d'un livre DÉJÀ CASTÉ : voix multiples <-> lecteur
+// unique (16/12/2026, demande de Laurent). Une seule écriture : le drapeau du
+// livre (`PUT /api/books/{id}/multi_voice`). AUCUNE donnée du casting n'est
+// touchée, rien n'est payé, les audios déjà synthétisés restent dans le cache :
+// seul change ce qui est DEMANDÉ au moteur.
+async function _basculerModeLecture() {
+  if (!_currentBookId || !_currentBookData) return;
+  const actif = !_currentBookData.multi_voice_enabled;   // vrai = voix multiples
+  const btn = document.getElementById('multivoice-btn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/books/' + _currentBookId
+                            + '/multi_voice?user_id=' + _currentUserId, {
+      method:  'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ actif: actif })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    _currentBookData.multi_voice_enabled = data.multi_voice_enabled ? 1 : 0;
+    _updateMultivoiceBtn();
+    // Le réglage « narrateur par chapitre » est neutralisé en lecteur unique : son
+    // bouton et son avertissement doivent le montrer tout de suite.
+    _majBoutonNarrateurChapitre();
+    _messageNarrateurChapitre();
+    // Le changement doit s'ENTENDRE tout de suite : même mécanisme que le bouton
+    // « Incises » et que le changement de voix d'un personnage.
+    if (_ttsState === 'playing' || _ttsState === 'loading') {
+      _stopTTS();
+      _startTTS();
+    }
+  } catch (e) {
+    // Le mode n'a pas changé côté serveur : on remet l'affichage d'aplomb et on le
+    // DIT -- un clic muet ferait croire que la lecture a changé.
+    console.error('Erreur changement de mode de lecture :', e);
+    _updateMultivoiceBtn();
+    alert("Le mode de lecture n'a pas pu être changé. (serveur à relancer ?)");
   }
 }
 
@@ -4398,10 +4598,11 @@ async function _onMultivoiceBtnClick() {
 
   const status = (_currentBookData && _currentBookData.cast_status) || 'none';
   if (status === 'done') {
-    // Ouverture de la fenetre : on recharge la liste des voix proposees et le
-    // catalogue complet (un moteur a pu etre allume depuis l'affichage de la
-    // page) -- voir _openCastModal().
-    _openCastModal(true);
+    // Livre CASTÉ (16/12/2026) : un clic BASCULE le mode de lecture (voix
+    // multiples <-> lecteur unique) et n'ouvre PLUS la fenêtre du casting. Celle-ci
+    // a son propre bouton (« 🎭 Casting… », #cast-open-btn), pour changer une voix
+    // sans toucher au mode de lecture.
+    await _basculerModeLecture();
     return;
   }
 
@@ -4477,7 +4678,9 @@ async function _startCasting(provider) {
     }
     const data = await res.json();
     _currentBookData.cast_status = data.cast_status;
-    _currentBookData.multi_voice_enabled = true;
+    // Meme valeur qu'en base : le serveur met le drapeau a 1 en demarrant le
+    // casting (16/12/2026 : c'est le MODE DE LECTURE, 1 = voix multiples).
+    _currentBookData.multi_voice_enabled = 1;
     _updateMultivoiceBtn();
     _startCastPolling();
   } catch (e) {
@@ -4587,6 +4790,14 @@ async function loadChapter(index, scrollTo, cursorTo = 0, autoPlay = false) {
   // lecture, elle, attendra ce chargement : voir `_runTTS`). Reglage « muettes » =
   // rien a charger, aucun aller-retour.
   _incisesEnCours = _chargerIncises(index);
+  // Les MORCEAUX DÉCIDÉS (08/12/2026) sont demandés, eux, TOUJOURS : ils ne
+  // dépendent d'aucun réglage (voir la déclaration en tête de fichier). En tache
+  // de fond aussi -- la lecture attendra, l'affichage non.
+  // Le `typeof` protège les tests node qui isolent ce bloc du reste de app.js
+  // (même convention que `_narrateurParChapitre` plus bas).
+  if (typeof _chargerMorceaux === 'function') {
+    _morceauxEnCours = _chargerMorceaux(index);
+  }
   // Mode « dialogue » du livre (21/09/2026) : le découpage de la page doit être
   // EXACTEMENT celui du serveur, sinon les phrases attribuées à un personnage ne
   // seraient plus les bonnes. Le réglage appartient au LIVRE, pas à la page :
@@ -5225,6 +5436,10 @@ function _vitesseDeFiche(rate) {
 }
 
 function _voiceForSentence(idx) {
+  // LECTEUR UNIQUE (16/12/2026) : le livre se lit d'UNE seule voix, celle du
+  // NARRATEUR (menu du bas), pour la narration comme pour les répliques. Le
+  // casting n'est pas touché : on ne fait que l'ignorer à la lecture.
+  if (_estLecteurUnique()) return _voixDuNarrateur();
   const speaker = _chapterSpeakers[idx];
   if (speaker && speaker !== 'narration' && _currentBookData && _currentBookData.voices) {
     const v = _currentBookData.voices[speaker];
@@ -5451,6 +5666,12 @@ async function _runTTS(startIdx, endIdx) {
   // millisecondes en local, et rien du tout si le livre est regle sur « muettes ».
   if (_incisesNarrateur && _incisesEnCours) {
     try { await _incisesEnCours; } catch (e) { /* sans incises : lecture d'avant */ }
+  }
+  // Et les MORCEAUX DÉCIDÉS (08/12/2026), quel que soit le réglage : ils changent
+  // QUI lit un bout de phrase, donc la playlist ne doit pas être construite
+  // avant de les connaître (même quelques millisecondes en local).
+  if (typeof _morceauxEnCours !== 'undefined' && _morceauxEnCours) {
+    try { await _morceauxEnCours; } catch (e) { /* sans morceaux : lecture d'avant */ }
   }
 
   _ttsSession++;
@@ -5772,7 +5993,9 @@ function _majLecteurIntegre(idx, total) {
   el('lecteur-chapitre').textContent = 'Chapitre ' + (_currentChapter + 1)
     + ' / ' + _totalChapters + (chapitre ? ' · ' + chapitre : '');
 
-  const nom = _personnageDePhrase(idx);
+  // En LECTEUR UNIQUE (16/12/2026), c'est le narrateur qui lit tout : on l'écrit,
+  // au lieu du personnage attribué (qui ne parle pas dans ce mode).
+  const nom = _estLecteurUnique() ? null : _personnageDePhrase(idx);
   el('lecteur-qui').textContent = nom ? '\uD83D\uDDE3\uFE0F ' + nom
                                      : '\uD83C\uDF99\uFE0F Narrateur';
   const texte = (_sentences[idx] && _sentences[idx].text) || '';
@@ -6391,6 +6614,9 @@ function _personnageDePhrase(idx) {
 // voix, l'aperçu ▶ prend les réglages, la porte vers le casting vise le bon
 // personnage, et la lecture (`_voixDuNarrateur`) suit la MÊME règle.
 function _cibleDeLaPhrase(idx) {
+  // LECTEUR UNIQUE (16/12/2026) : une seule voix lit TOUT le livre -- il n'y a
+  // donc aucun personnage à viser, c'est la voix du narrateur qu'on change.
+  if (_estLecteurUnique()) return null;
   const nom = _personnageDePhrase(idx);
   if (nom) return nom;
   const pov = _povDuChapitre();
@@ -6405,6 +6631,12 @@ function _fichePersonnage(nom) {
 
 // Voix reellement utilisee pour une phrase (meme regle que _voiceForSentence).
 function _voixDePhrase(idx) {
+  // LECTEUR UNIQUE (16/12/2026) : la voix du narrateur pour TOUT (narration et
+  // répliques), comme la lecture. Le `typeof` protège les tests node qui isolent
+  // ce bloc du reste de `app.js` (même convention que ci-dessous).
+  if (typeof _estLecteurUnique === 'function' && _estLecteurUnique()) {
+    if (typeof _voixDuNarrateur === 'function') return _voixDuNarrateur().voice;
+  }
   const nom = _personnageDePhrase(idx);
   if (nom) {
     const fiche = _fichePersonnage(nom);
@@ -6633,7 +6865,9 @@ function _openVoicePanel(sentIdx) {
   if (sentIdx < 0 || sentIdx >= _sentences.length) return;
   _voicePhraseIdx = sentIdx;
 
-  const nom    = _personnageDePhrase(sentIdx);
+  // En LECTEUR UNIQUE (16/12/2026), c'est le narrateur qui lit tout : on ne nomme
+  // aucun personnage, et la cible des réglages est la voix du lecteur.
+  const nom    = _estLecteurUnique() ? null : _personnageDePhrase(sentIdx);
   // QUI on change quand on change cette voix : le personnage attribué, ou celui qui
   // raconte le chapitre quand le livre est réglé « narrateur par chapitre »
   // (15/10/2026). La cible des réglages est la même que celle qui lit.
@@ -7218,6 +7452,284 @@ function closeBookmarksPanel() {
 }
 
 // ============================================================
+// SIGNETS DE PRE-DEBUG (demande de Laurent, 12/12/2026)
+// ============================================================
+// Ses mots : « Les signets ne corrigent rien, ils servent juste à ce que je
+// puisse accéder plus rapidement aux soucis constatés, puis on regarde ensemble
+// ici. Pas de correction alors que le lecteur est en route. »
+//
+// D'où deux gestes et deux endroits :
+//   - DANS LE LECTEUR, un seul bouton (🔖) : il pose un signet SANS catégorie,
+//     en un appui, avec le chapitre, la phrase, son texte et la voix employée.
+//     Rien n'est corrigé, rien n'est relu.
+//   - DANS LA LISTE (tiroir du menu → « 📌 Signets »), à l'ARRÊT : chaque
+//     signet non classé reçoit sa catégorie, et une remarque libre.
+// Les catégories viennent du SERVEUR (`/api/signalements/motifs`) : la page ne
+// les recopie pas, sinon un libellé changerait d'un côté sans l'autre.
+
+let _signalements = [];          // les signets du livre ouvert
+let _motifsSignalement = [];     // les catégories, telles que le serveur les donne
+let _minuteurSignet = null;      // le retour visuel du bouton, remis à zéro
+
+// --- DEBUT BLOC SIGNETS PUR (extrait par test_voix/test_signalements.js) ---
+// Le libellé d'une catégorie, ou « non classé » quand le signet vient du volant.
+function _motifLisible(cle, motifs) {
+  if (!cle) return '\uD83D\uDD16 non classé';          // 🔖
+  const liste = Array.isArray(motifs) ? motifs : [];
+  const trouve = liste.filter(function (m) { return m && m.cle === cle; })[0];
+  return trouve ? trouve.libelle : cle;
+}
+
+// Ce que le signet raconte, en une ligne : « ch. 3 · phrase 367 · qwen:… ».
+function _resumeSignalement(signet) {
+  const donnees = signet || {};
+  const chapitre = (Number(donnees.chapter_index) || 0) + 1;
+  const phrase = (Number(donnees.sentence_idx) || 0) + 1;
+  const bouts = ['ch. ' + chapitre, 'phrase ' + phrase];
+  if (donnees.voix) bouts.push(String(donnees.voix));
+  return bouts.join(' \u00B7 ');
+}
+
+// Le texte d'un signet, raccourci pour la liste (jamais coupé au milieu d'un mot
+// si on peut l'éviter). Un signet sans texte (serveur ancien) le dit.
+function _texteSignalement(signet, max) {
+  const brut = String((signet && signet.texte) || '').replace(/\s+/g, ' ').trim();
+  if (!brut) return '(phrase non enregistrée)';
+  const limite = Number(max) > 0 ? Number(max) : 160;
+  return brut.length > limite ? brut.slice(0, limite) + '\u2026' : brut;
+}
+// --- FIN BLOC SIGNETS PUR ---
+
+async function _chargerMotifsSignalement() {
+  if (_motifsSignalement.length) return _motifsSignalement;
+  try {
+    const res = await fetch('/api/signalements/motifs');
+    if (res.ok) _motifsSignalement = (await res.json()) || [];
+  } catch (e) {
+    console.error('Erreur chargement des catégories de signet:', e);
+  }
+  return _motifsSignalement;
+}
+
+function _noteSignets(texte) {
+  const note = document.getElementById('signalements-note');
+  if (note) note.textContent = texte || '';
+}
+
+// Le retour visuel du bouton du lecteur : on ne doit pas se demander si
+// l'appui a été pris (Laurent regarde la route, pas l'écran).
+function _retourVisuelSignet(texte) {
+  const bouton = document.getElementById('signaler-btn');
+  if (!bouton) return;
+  if (!bouton.dataset.libelle) bouton.dataset.libelle = bouton.textContent;
+  bouton.textContent = texte;
+  if (_minuteurSignet) clearTimeout(_minuteurSignet);
+  _minuteurSignet = setTimeout(() => {
+    bouton.textContent = bouton.dataset.libelle || '\uD83D\uDD16';
+  }, 1400);
+}
+
+// Le compte affiché dans le bouton « 📌 Signets » du tiroir.
+async function _majCompteSignets() {
+  const compte = document.getElementById('signalements-compte');
+  if (!compte || !_currentBookId) return;
+  try {
+    const res = await fetch('/api/signalements/' + _currentBookId
+                            + '?user_id=' + _currentUserId);
+    if (!res.ok) return;
+    const donnees = await res.json();
+    const nombre = (donnees.signalements || []).length;
+    compte.textContent = nombre > 0 ? ' (' + nombre + ')' : '';
+  } catch (e) {
+    // Un compteur n'est pas une information vitale : on se tait.
+  }
+}
+
+// LE GESTE DU LECTEUR : un appui, un signet. Aucune catégorie demandée (Laurent
+// écoute en conduisant), aucune correction, aucun rechargement de la lecture.
+async function _signalerPhrase() {
+  if (!_currentBookId) return;
+  const item = (_sentences && _sentences[_cursorIdx]) ? _sentences[_cursorIdx] : null;
+  const texte = item ? String(item.text || '') : '';
+  // La voix EMPLOYÉE est notée avec le signet : sans elle, un souffle n'est pas
+  // reproductible (même phrase, autre voix, autre rendu).
+  let voix = '';
+  try {
+    const choix = _voiceForSentence(_cursorIdx);
+    voix = (choix && choix.voice) ? String(choix.voice) : '';
+  } catch (e) {
+    voix = '';
+  }
+  try {
+    const res = await fetch('/api/signalements/' + _currentBookId
+                            + '?user_id=' + _currentUserId, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ chapter_index: _currentChapter,
+                                sentence_idx: _cursorIdx,
+                                texte: texte,
+                                voix: voix })
+    });
+    if (!res.ok) {
+      // 404 = le serveur qui répond est une ANCIENNE version, lancée avant les
+      // signets : on le montre sur le bouton, sinon on croit qu'il ne réagit
+      // pas (même leçon que les onglets, 19/09/2026).
+      _retourVisuelSignet(res.status === 404 ? '\u26A0\uFE0F' : '\u2717');
+      console.error('Signet refusé (HTTP ' + res.status + ')');
+      return;
+    }
+    _retourVisuelSignet('\u2713');
+    _majCompteSignets();
+  } catch (e) {
+    console.error('Erreur pose signet:', e);
+    _retourVisuelSignet('\u2717');
+  }
+}
+
+async function _chargerSignalements() {
+  if (!_currentBookId) return _signalements;
+  try {
+    const res = await fetch('/api/signalements/' + _currentBookId
+                            + '?user_id=' + _currentUserId);
+    if (res.ok) {
+      const donnees = await res.json();
+      _signalements = donnees.signalements || [];
+    }
+  } catch (e) {
+    console.error('Erreur chargement des signets:', e);
+    _signalements = [];
+  }
+  return _signalements;
+}
+
+// UNE LIGNE DE LA LISTE : où, quelle phrase, quelle catégorie, quelle remarque.
+function _ligneSignalement(signet) {
+  const li = document.createElement('li');
+  li.className = 'signalement-item' + (signet.motif ? '' : ' non-classe');
+
+  const tete = document.createElement('div');
+  tete.className = 'signalement-tete';
+  const resume = document.createElement('span');
+  resume.className = 'signalement-resume';
+  resume.textContent = _resumeSignalement(signet);
+  const supprimer = document.createElement('button');
+  supprimer.type = 'button';
+  supprimer.className = 'signalement-del-btn';
+  supprimer.textContent = '\u2715';
+  supprimer.title = 'Supprimer ce signet';
+  supprimer.addEventListener('click', () => _supprimerSignalement(signet.id));
+  tete.appendChild(resume);
+  tete.appendChild(supprimer);
+
+  // Le texte du signet : un appui RAMÈNE à la phrase (on écoute, on juge).
+  const texte = document.createElement('div');
+  texte.className = 'signalement-texte';
+  texte.textContent = _texteSignalement(signet);
+  texte.title = 'Aller à cette phrase';
+  texte.addEventListener('click', () => {
+    closeSignalementsPanel();
+    loadChapter(signet.chapter_index, 0, signet.sentence_idx || 0);
+  });
+
+  // La catégorie : celle de Laurent, ou « non classé » pour un signet du volant.
+  const outils = document.createElement('div');
+  outils.className = 'signalement-outils';
+  const menu = document.createElement('select');
+  menu.className = 'signalement-motif';
+  const sans = document.createElement('option');
+  sans.value = '';
+  sans.textContent = _motifLisible('', _motifsSignalement);
+  menu.appendChild(sans);
+  _motifsSignalement.forEach(motif => {
+    const option = document.createElement('option');
+    option.value = motif.cle;
+    option.textContent = motif.libelle;
+    menu.appendChild(option);
+  });
+  menu.value = signet.motif || '';
+  menu.addEventListener('change', () => _classerSignalement(signet.id, menu.value));
+  outils.appendChild(menu);
+
+  const note = document.createElement('input');
+  note.type = 'text';
+  note.className = 'signalement-note-input';
+  note.value = signet.note || '';
+  note.placeholder = signet.motif === 'prononciation'
+    ? 'le mot, et comment tu veux l\u2019entendre'
+    : 'une remarque (facultatif)';
+  note.addEventListener('change', () => _classerSignalement(signet.id, undefined,
+                                                          note.value));
+
+  li.appendChild(tete);
+  li.appendChild(texte);
+  li.appendChild(outils);
+  li.appendChild(note);
+  return li;
+}
+
+function _renderSignalements() {
+  const list = document.getElementById('signalements-list');
+  const vide = document.getElementById('signalements-vide');
+  if (!list) return;
+  list.innerHTML = '';
+  if (vide) vide.classList.toggle('hidden', _signalements.length > 0);
+  _signalements.forEach(signet => list.appendChild(_ligneSignalement(signet)));
+}
+
+// CLASSER, À L'ARRÊT. `undefined` = on ne touche pas à ce champ (la note se
+// change sans effacer la catégorie, et l'inverse).
+async function _classerSignalement(identifiant, motif, note) {
+  if (!_currentBookId) return;
+  const corps = {};
+  if (motif !== undefined) corps.motif = motif;
+  if (note !== undefined) corps.note = note;
+  try {
+    const res = await fetch('/api/signalements/' + _currentBookId + '/'
+                            + identifiant + '?user_id=' + _currentUserId, {
+      method:  'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(corps)
+    });
+    if (!res.ok) {
+      _noteSignets('\u26A0\uFE0F Impossible de classer ce signet (HTTP '
+                   + res.status + ').');
+      return;
+    }
+    await _chargerSignalements();
+    _renderSignalements();
+    _noteSignets('Signet class\u00E9.');
+  } catch (e) {
+    console.error('Erreur classement signet:', e);
+    _noteSignets('\u26A0\uFE0F Impossible de classer ce signet.');
+  }
+}
+
+async function _supprimerSignalement(identifiant) {
+  if (!_currentBookId) return;
+  try {
+    await fetch('/api/signalements/' + _currentBookId + '/' + identifiant
+                + '?user_id=' + _currentUserId, { method: 'DELETE' });
+    await _chargerSignalements();
+    _renderSignalements();
+    _majCompteSignets();
+  } catch (e) {
+    console.error('Erreur suppression signet:', e);
+  }
+}
+
+async function openSignalementsPanel() {
+  _noteSignets('');
+  document.getElementById('signalements-panel').classList.remove('hidden');
+  await _chargerMotifsSignalement();
+  await _chargerSignalements();
+  _renderSignalements();
+}
+
+function closeSignalementsPanel() {
+  document.getElementById('signalements-panel').classList.add('hidden');
+}
+
+// ============================================================
 // PROGRESSION
 // ============================================================
 
@@ -7649,6 +8161,17 @@ function bindEvents() {
   document.getElementById('bookmarks-backdrop').addEventListener('click', closeBookmarksPanel);
   document.getElementById('bookmark-add-btn').addEventListener('click', _marquerCetEndroit);
 
+  // Signets de pré-débug (12/12/2026, demande de Laurent) : le BOUTON du
+  // lecteur pose un signet en un appui (il ne corrige rien, et ne touche pas à
+  // la lecture) ; la LISTE du tiroir sert à classer, à l'arrêt.
+  document.getElementById('signaler-btn').addEventListener('click', _signalerPhrase);
+  document.getElementById('signalements-open-btn')
+    .addEventListener('click', openSignalementsPanel);
+  document.getElementById('signalements-close-btn')
+    .addEventListener('click', closeSignalementsPanel);
+  document.getElementById('signalements-backdrop')
+    .addEventListener('click', closeSignalementsPanel);
+
   document.getElementById('search-btn').addEventListener('click', _runSearch);
   document.getElementById('search-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') _runSearch();
@@ -7667,6 +8190,18 @@ function bindEvents() {
   });
 
   document.getElementById('multivoice-btn').addEventListener('click', _onMultivoiceBtnClick);
+
+  // LA FENÊTRE DU CASTING, pour un livre DÉJÀ CASTÉ (16/12/2026) : depuis que la
+  // flèche du mode de lecture bascule au lieu d'ouvrir le casting, c'est ici qu'on
+  // va pour changer une voix. On recharge la liste des voix proposées et le
+  // catalogue complet (un moteur a pu être allumé depuis l'affichage de la page),
+  // comme le faisait le bouton 🎭 avant ce chantier. Le bouton n'est visible que
+  // pour un livre casté (voir _updateMultivoiceBtn).
+  document.getElementById('cast-open-btn').addEventListener('click', () => {
+    if ((_currentBookData && _currentBookData.cast_status) === 'done') {
+      _openCastModal(true);
+    }
+  });
 
   // --- RSVP ---
   document.getElementById('rsvp-open-btn').addEventListener('click', openRSVP);

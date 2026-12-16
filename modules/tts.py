@@ -1152,6 +1152,64 @@ async def _demander_au_moteur_qwen(texte: str, identifiant_voix: str,
     return reponse.content
 
 
+# ==============================================================
+# UNE SORTIE VIDE DE QWEN N'EST PAS UNE PHRASE (15/12/2026)
+# ==============================================================
+# Constat de Laurent : « certaines phrases ne sont pas lues du tout » (*Terrienne*,
+# chapitre 2 : « – Non. Je connais pas. », « – L’inspiration est là ? »).
+#
+# La chaine, mesuree piece par piece le 15/12/2026 :
+#   1. Qwen rend PARFOIS une sortie vide (defaut connu du moteur) ;
+#   2. le service `qwentts_service` relance 2 fois -- et, si les trois essais
+#      sont vides, renvoie QUAND MEME un WAV silencieux, avec un 200 OK ;
+#   3. `synthesize_qwen` le prenait pour un audio valide et le mettait EN CACHE ;
+#   4. la phrase restait muette POUR TOUJOURS : le cache repondait avant le
+#      moteur, plus rien n'etait jamais redemande.
+# Mesure dans `data/tts_cache` : 14 fichiers silencieux sur 2 030 WAV, dont
+# « – Non. » (44 octets = une en-tete WAV, zero echantillon) et « Je connais
+# pas. » (0,16 s d'amplitude 11 sur 32767). La meme phrase avec la voix
+# d'Etienne Virgil sortait a 10 887 : ce n'est ni la phrase ni le debut d'une
+# panne, c'est un tirage malheureux du moteur qui a ete grave dans le cache.
+#
+# Le seuil est celui du service Qwen (`SEUIL_SILENCE = 0.01` en amplitude
+# flottante, soit 330 sur 32768) : une vraie phrase courte depasse 8 000.
+PIC_SILENCE_QWEN = 330
+# Nombre de DEMANDES au service pour une phrase (le service fait deja 3 essais
+# internes a chaque demande). Mesure du 15/12/2026 sur « – Non. » avec la voix
+# `fm_hugo` : 3 demandes sur 8 donnent du son un jour, 1 sur 8 le lendemain --
+# le tirage est aleatoire. Avec 6 demandes, il reste quelques pour cent
+# d'echec ; et un echec ne devient plus definitif (pas de mise en cache).
+ESSAIS_SILENCE_QWEN = 6
+
+
+def _wav_silencieux(wav_bytes: bytes) -> bool:
+    """Ce WAV ne contient-il aucun son ? (la sortie vide du moteur Qwen)
+
+    Un WAV de 44 octets (en-tete seul, zero echantillon) est silencieux. Un
+    WAV illisible ou dans un autre format n'est PAS declare silencieux : on ne
+    juge que ce qu'on sait lire.
+    """
+    import io as _io
+    import wave as _wave
+    from array import array as _array
+    if not wav_bytes:
+        return True
+    try:
+        with _wave.open(_io.BytesIO(wav_bytes), 'rb') as fichier:
+            if fichier.getsampwidth() != 2:
+                return False
+            brut = fichier.readframes(fichier.getnframes())
+    except Exception:
+        return False
+    if not brut:
+        return True
+    ech = _array('h')
+    ech.frombytes(brut[:len(brut) // 2 * 2])
+    if not ech:
+        return True
+    return max(max(ech), -min(ech)) < PIC_SILENCE_QWEN
+
+
 async def synthesize_qwen(text: str, voice: str, rate: str = "+0%",
                           pitch: str = "+0Hz", contexte: str = "",
                           vocabulaire=None) -> bytes:
@@ -1215,6 +1273,16 @@ async def synthesize_qwen(text: str, voice: str, rate: str = "+0%",
     debut_moteur = time.perf_counter() if suivi else 0.0
     wav_bytes = await _demander_au_moteur_qwen(text, _qwen_voix_id(voice),
                                               contexte)
+    # GARDE-FOU DU 15/12/2026 (voir `_wav_silencieux` plus haut) : une sortie
+    # VIDE du moteur n'est pas une phrase. On redemande jusqu'a
+    # ESSAIS_SILENCE_QWEN demandes ; si le silence persiste, l'audio ne sera
+    # PAS mis en cache.
+    essais = 1
+    while essais < ESSAIS_SILENCE_QWEN and wav_bytes and _wav_silencieux(wav_bytes):
+        wav_bytes = await _demander_au_moteur_qwen(text, _qwen_voix_id(voice),
+                                                  contexte)
+        essais += 1
+    silencieux = True if not wav_bytes else _wav_silencieux(wav_bytes)
     secondes_moteur = (time.perf_counter() - debut_moteur) if suivi else 0.0
     if not wav_bytes:
         return b""
@@ -1258,9 +1326,14 @@ async def synthesize_qwen(text: str, voice: str, rate: str = "+0%",
         diagnostic.enregistrer(texte_avant, text, voice, rate, pitch, etapes,
                                secondes_moteur,
                                time.perf_counter() - debut_total)
-    else:
+    elif not silencieux:
         _tts_cache.put_audio(text, voice, rate, pitch, "wav", wav_bytes,
                              contexte)
+    else:
+        # Silence persistant : on rend l'audio (le lecteur ne bloque pas) mais
+        # il n'entre PAS dans le cache -- la prochaine lecture redemandera.
+        print("  phrase VIDE persistante (Qwen) : non mise en cache -- %r"
+              % texte_avant[:60], flush=True)
     return wav_bytes
 
 

@@ -165,14 +165,39 @@ MOTIF_DEBUT = re.compile(
 # des RADICAUX : une erreur de convention qui a faussé une première mesure.
 # Ils ne servent QUE dans les motifs d'inversion ci-dessous. Les ajouter aux
 # motifs historiques changerait leur comportement, et cela n'a pas été mesuré.
-VERBES_INVERSION = VERBES + (
+VERBES_NOUVEAUX = (
     'annonça', 'annonca', 'glissa', 'lâcha', 'lacha', 'rétorqua', 'retorqua',
     'approuva', 'précisa', 'precisa', 'expliqua', 'marmonna', 'bougonna',
     'ricana', 'lança', 'lanca', 'bredouilla', 'chuchota', 'articula',
     'susurra', 'gueula', 'enchaîna', 'enchaina', 'renchérit', 'rencha',
-    'souffla', 'intervint', 'protesta', 'exclama', 'jeta', 'trancha',
+    'souffla', 'intervint', 'protesta', 'exclama', 'trancha',
     'poursuivit', 'récrimina', 'recrimina', 'parla', 'raconta', 'grommela',
-    'questionna', 'pleurnicha')
+    'questionna', 'pleurnicha',
+    # --- AJOUTS DU 08/12/2026 -------------------------------------------------
+    # Formes relevées en MESURANT les incises que le module ne voyait pas
+    # (`test_voix/_diag_verbes_risques.py` et `_diag_queues_incises.py`, 15
+    # livres castés). Cas signalé par Laurent : « – Ah, quand-même,
+    # plaisanta-t-il, on se détend un peu… » (Terrienne, ch. II, phrase 366),
+    # où TOUT était lu par le dentiste. Ce ne sont pas des formes rares :
+    # « commenta » 12 fois, « approuva » 13, « rétorqua » 13, « annonça » 10,
+    # « affirma » 9, « pensa » 9 sur les seuls 15 livres.
+    'plaisanta', 'plaisantait', 'approuvait', 'approuvèrent',
+    'approuverent', 'commenta', 'commentait', 'annonçait', 'annoncèrent',
+    'affirma', 'affirmait', 'pensa', 'pensèrent', 'maugréa', 'rectifia',
+    'corrigea', 'sourit', 'sourirent', 'acquiesça', 'confirma', 'grogna',
+    'promit', 'précisait', 'rappela', 'rappelait', 'susurrait', 'admit',
+    'lançait', 'ronchonna', 'soufflait', 'commanda', 'grinça', 'ironisa',
+    'suggéra', 'avertit', 'bafouilla', 'chuchotait', 'estima', 'opina',
+    'proposa', 'insinua', 'offrit', 'tempêta',
+    'nota', 'récita', 'radota')
+# N'ONT PAS ÉTÉ GARDÉS, et c'est mesuré : « reconnut », « hésita » et
+# « repartit » sont TRANSITIFS et se rencontrent dans des questions de narration
+# (« , reconnut-il cette figure..., ou fut-il seulement frappé... ? ») ou avec un
+# article (« , hésita un instant ; »). Le motif à pronom ne sait pas les
+# distinguer d'une incise : on préfère les laisser hors liste (3 occurrences
+# perdues, aucune phrase abîmée).
+
+VERBES_INVERSION = VERBES + VERBES_NOUVEAUX
 
 # On essaie d'abord les verbes les PLUS LONGS (« dirent » avant « dit ») : en
 # Python, une alternative plus courte placée devant masque la plus longue.
@@ -224,6 +249,36 @@ MOTIF_DEBUT_PRONOM = re.compile(
     % (OBJET, '|'.join(AUXILIAIRES), MOTIFS_VERBES, EUPHONIQUE, TIRETS,
        SUJETS_INVERSES),
     re.IGNORECASE)
+
+# 4. NOUVEAU (08/12/2026) : incise à NOM, mais pour les verbes AJOUTÉS seulement,
+#    et avec un NOM PROPRE obligatoire. Pourquoi cette prudence : les verbes
+#    ajoutés (« hésita », « repartit », « offrit »...) sont souvent TRANSITIFS,
+#    alors que le motif historique accepte « article + nom » pour pouvoir lire
+#    « , dit le comte ». Mesure (`test_voix/_diag_verbes_risques.py`) :
+#    « , hésita un instant ; » et « , reconnut-il cette figure... » entraient
+#    comme des incises -- c'étaient des COMPLÉMENTS, pas des sujets. On garde
+#    donc « , commenta Geemader » (nom propre) et « , plaisanta-t-il »
+#    (pronom, motifs ci-dessus), jamais « , hésita un instant ».
+NOM_APRES_VERBE_SIMPLE = (r'(?:[A-Z\u00c0-\u00d6\u00d8-\u00dd]'
+                          r'[\w\u00c0-\u00ff\'-]*'               # Morrel
+                          r'|%s[\w\u00c0-\u00ff\'-]+'           # d'Avrigny
+                          r'|%s)' % (PARTICULE, DEMONSTRATIF))  # celui-ci
+MOTIF_NOM_NOUVEAUX = re.compile(
+    r'[,—]\s*(?:%s)\s+%s%s'
+    % ('|'.join(sorted(VERBES_NOUVEAUX, key=len, reverse=True)), CIVILITE,
+       NOM_APRES_VERBE_SIMPLE))
+
+# 5. NOUVEAU (08/12/2026) : incise à PRONOM pour les verbes AJOUTÉS, la forme la
+#    plus fréquente (« , plaisanta-t-il, », « , sourit-elle. »). Le pronom SUJET
+#    rend ce motif sûr par construction : « hésita un instant » ou « répartit la
+#    somme » ne peuvent pas y entrer, puisque « un » et « la » ne sont pas des
+#    pronoms sujets.
+MOTIF_PRONOM_NOUVEAUX = re.compile(
+    r'[,—]\s*\b%s(?:%s)%s[%s\s]?(?:il|elle|on|je|nous|vous|ils|elles)\b'
+    % (REFLEXIF,
+       '|'.join(sorted((v for v in VERBES_NOUVEAUX if not v.endswith('-il')),
+                       key=len, reverse=True)),
+       EUPHONIQUE, TIRETS))
 
 
 # Un PRONOM RELATIF juste après l'incise : la description continue.
@@ -361,15 +416,32 @@ def _etendre_participle(phrase, fin):
 
 
 def _matches(phrase):
-    """[(debut, fin)] de tout ce qui RESSEMBLE a une incise (sans filtre)."""
-    trouves = []
+    """[(debut, fin)] de tout ce qui RESSEMBLE a une incise (sans filtre).
+
+    DÉDOUBLONNÉ le 08/12/2026. Six motifs sont passés sur la même phrase, et
+    **deux d'entre eux trouvent souvent exactement la même incise** : le motif
+    « à pronom » et le motif « inversé » se recouvrent sur « , se dit-il, ».
+    Comme `retirer_incises` retire les morceaux du plus loin au plus près, une
+    incise présente DEUX fois était retirée deux fois, sur des indices qui
+    avaient déjà bougé — et cela **détruisait des mots prononcés** :
+
+        « Voyons, se dit-il, soyons homme ! »   ->   « Voyons me ! »
+
+    Mesure du 08/12/2026 (`_diag_queues_incises.py`, 15 livres castés, 129 418
+    phrases) : **33 phrases** avaient deux incises qui se recouvrent. Les trois
+    échecs de `test_voix/test_ponctuation_incises.py` (« se demanda-t-elle »,
+    « se reprit-il ») étaient exactement ce défaut.
+    """
+    trouves = set()
     # Les trois motifs d'INVERSION (24/09/2026) : ce sont eux qui rattrapent
     # « m'a-t-il dit », « m'annonca-t-il », « Demanda-t-elle. » -- l'essentiel des
     # incises d'un roman a la premiere personne. Voir le bloc « INCISES INVERSÉES ».
-    for motif in (MOTIF_DEBUT, MOTIF_PRONOM, MOTIF_NOM,
+    for motif in (MOTIF_DEBUT, MOTIF_PRONOM, MOTIF_NOM, MOTIF_NOM_NOUVEAUX,
+                  MOTIF_PRONOM_NOUVEAUX,
                   MOTIF_INVERSION, MOTIF_INVERSION_AUX, MOTIF_DEBUT_PRONOM):
         for m in motif.finditer(phrase):
-            trouves.append((m.start(), m.end()))
+            trouves.add((m.start(), m.end()))
+    # `set` : deux motifs qui trouvent la MEME incise ne comptent qu'une fois.
     return sorted(trouves)
 
 
@@ -428,9 +500,31 @@ def _ferme_ou_terminal(phrase, debut, fin):
 
 
 def incises(phrase):
-    """[(debut, fin)] des incises RETIRABLES d'une phrase (règle prudente)."""
+    """[(debut, fin)] des incises RETIRABLES d'une phrase (règle prudente).
+
+    GARANTIE (ajoutée le 08/12/2026) : les intervalles rendus ne se RECOUVRENT
+    JAMAIS. C'est indispensable, car `retirer_incises` les retire du plus loin au
+    plus près : deux intervalles qui se chevauchent font bouger les indices entre
+    deux retraits, et des mots PRONONCÉS disparaissent.
+
+    Deux parades, mesurées le 08/12/2026 sur 15 livres castés (129 418 phrases) :
+
+      - **le plus à gauche gagne** : un intervalle qui commence dans un intervalle
+        déjà accepté est écarté. C'est la bonne réponse dans les deux cas réels
+        trouvés — `« — Et, dit l'abbé, a-t-il une femme… »` garde l'incise
+        « dit l'abbé » et écarte « a-t-il une femme », qui est une QUESTION du
+        personnage, pas une incise ;
+      - **une incise ne contient jamais « ? », « ! » ni « ; »** : ces signes
+        coupent la parole. Quand un motif en avale un, c'est qu'il a débordé sur
+        la réplique (« , avez-vous remarqué comme elle est belle ? »).
+    """
     trouvees = []
+    dernier_fin = 0
     for debut, fin_base in _matches(phrase):
+        if debut < dernier_fin:
+            continue
+        if re.search(r'[?!;]', phrase[debut:fin_base]):
+            continue
         fin = fin_base
         if not _ferme_ou_terminal(phrase, debut, fin):
             fin = _etendre(phrase, fin_base)
@@ -449,6 +543,7 @@ def incises(phrase):
         if fin_geste > fin:
             fin = fin_geste
         trouvees.append((debut, fin))
+        dernier_fin = fin
     return trouvees
 
 

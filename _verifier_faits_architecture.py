@@ -38,7 +38,8 @@ sujet : la fonction des symboles et ses deux conventions (M / H), les trois
 emplacements, le libelle exact d'une voix (les drapeaux, jamais le pays ecrit),
 la table des icones de moteurs -- SEPT depuis Pocket, la ou le tableau du
 document s'arretait a six -- et la regle de style commune des boutons de la
-barre du lecteur, qui en porte SEPT elle aussi depuis le 15/10/2026 (six du
+barre du lecteur, qui en porte HUIT depuis le 16/12/2026 (`#cast-open-btn`,
+« Casting… ») -- elle en portait SEPT depuis le 15/10/2026 (six du
 22/09 au 15/10, trois le 20/09/2026).
 
 La section 15 tient ceux du LECTEUR et de l'ECRAN VERROUILLE : les quatre
@@ -1056,16 +1057,18 @@ def check_sujet_symboles():
              'l icone de %s (%s) n est pas dans le sujet' % (libelle, icone))
 
     # -- 5. La regle de style commune des boutons du lecteur. ----------------
-    # SEPT selecteurs depuis le 15/10/2026 (« Narrateur : unique / par chapitre »,
-    # `#narrateur-chapitre-btn`) : c'etait six depuis le 22/09/2026, et trois le
-    # 20/09/2026. Tout nouveau bouton de cette barre rejoint cette regle -- c'est
-    # la lecon du sujet, alors ce controle compte EXACTEMENT.
+    # HUIT selecteurs depuis le 16/12/2026 (« Casting… », `#cast-open-btn`, le
+    # chemin vers le casting d'un livre deja caste) ; SEPT depuis le 15/10/2026
+    # (« Narrateur : unique / par chapitre », `#narrateur-chapitre-btn`) : c'etait
+    # six depuis le 22/09/2026, et trois le 20/09/2026. Tout nouveau bouton de
+    # cette barre rejoint cette regle -- c'est la lecon du sujet, alors ce controle
+    # compte EXACTEMENT.
     bloc_regle = next((m.group(1) for m in
                        re.finditer(r'((?:#[a-z-]+,\n)*#[a-z-]+ \{)', css)
                        if '#multivoice-btn' in m.group(1)), '')
     boutons = re.findall(r'#[a-z-]+', bloc_regle)
-    fait('la regle de style commune des boutons porte sept boutons',
-         len(boutons) == 7,
+    fait('la regle de style commune des boutons porte huit boutons',
+         len(boutons) == 8,
          'la regle commune porte %d selecteur(s) : %s' % (len(boutons), boutons))
     fait('les boutons de la regle sont TOUS cites par le sujet',
          bool(boutons) and all(b in texte for b in boutons),

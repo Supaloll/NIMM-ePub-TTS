@@ -59,7 +59,8 @@ def _split_chapter_sentences(text: str, regle: str = None) -> list:
 # PROMPT
 # ==============================================================
 
-def _build_prompt(fiche_personnages: list, sentences: list) -> str:
+def _build_prompt(fiche_personnages: list, sentences: list,
+                  narration: dict = None) -> str:
     """
     Construit le prompt de la Passe 1, en FORMAT COMPACT (session du
     13/09/2026, apres une facture de 5,64 € pour un seul livre).
@@ -80,6 +81,23 @@ def _build_prompt(fiche_personnages: list, sentences: list) -> str:
         ensure_ascii=False
     )
 
+    # LA FICHE DE NARRATION (14/12/2026) : quand on SAIT qui raconte ce chapitre
+    # (table `pov_narrateurs`, ou la carte des POV), on le DIT au modele -- une
+    # seule ligne. Sans designation, le prompt est EXACTEMENT celui d'avant :
+    # aucun livre deja caste ne voit de difference.
+    bloc_narration = ''
+    if narration and narration.get('narrateur'):
+        from modules.pov import est_externe
+        lecteur = str(narration['narrateur']).strip()
+        if est_externe(lecteur):
+            qui = ("le narrateur n'est pas un personnage (narrateur externe) :"
+                   " le recit est ecrit a la troisieme personne")
+        else:
+            qui = ("le narrateur est le personnage \u00ab %s \u00bb (le recit est"
+                   " raconte de son point de vue)" % lecteur)
+        bloc_narration = ("\nNARRATION DE CE CHAPITRE (information donnee par"
+                          " l'analyse du livre) :\n%s\n" % qui)
+
     return f"""Tu analyses un chapitre de roman francais pour attribuer chaque phrase a son locuteur, en vue d'une narration audio avec une voix differente par personnage.
 
 FICHE DE PERSONNAGES CONNUS (venant des chapitres precedents) :
@@ -87,7 +105,7 @@ FICHE DE PERSONNAGES CONNUS (venant des chapitres precedents) :
 
 PHRASES DU CHAPITRE (deja numerotees, ne pas modifier le texte, ne pas le reproduire dans ta reponse) :
 {phrases_json}
-
+{bloc_narration}
 CONSIGNES :
 1. Pour chaque phrase, determine qui parle : "narration" (le narrateur) ou le nom canonique d'un personnage.
 2. Reutilise en priorite les noms canoniques deja presents dans la fiche ci-dessus. REGLE ABSOLUE : si un personnage a deja un nom canonique dans la fiche, reutilise-le EXACTEMENT tel quel d'un chapitre a l'autre, meme si un autre nom te semblerait plus juste ou plus complet -- la coherence prime sur tout le reste.
@@ -99,6 +117,7 @@ CONSIGNES :
 8. Une phrase qui contient une repartie entre guillemets ET son incise narrative (« ... » dit Franz) va au PERSONNAGE qui parle, pas a "narration". MAIS une phrase qui ne contient AUCUN mot entre guillemets et qui n'est qu'une INCISE DE PAROLE -- « il m'a demande. », « dit-il. », « repondit le comte. », « demanda-t-elle. », « fit-il en riant. » -- est de la NARRATION : elle decrit qui parle, elle n'est PAS prononcee par lui. Cette regle s'applique MEME si la citation qui precede n'a pas ete refermee (guillemet fermant manquant, texte mal ponctue ou decoupage en plusieurs phrases).
 9. Une citation entre guillemets peut se retrouver decoupee sur plusieurs phrases consecutives a cause d'un point d'exclamation ou d'interrogation present A L'INTERIEUR MEME de la citation, avant son guillemet fermant final (exemple : « Ah ! si vous saviez... » peut arriver decoupe en deux phrases distinctes : « Ah ! » puis si vous saviez.... Dans ce cas, verifie si le guillemet fermant » n'apparait pas encore : tant que la citation n'est pas refermee, TOUTES les phrases qui en font partie doivent recevoir EXACTEMENT le meme locuteur, du debut a la fin -- ne change jamais de locuteur au milieu d'une citation encore ouverte. SEULE EXCEPTION : une INCISE DE PAROLE isolee dans sa propre phrase (consigne 8) reste de la NARRATION.
 10. Un dialogue peut aussi etre marque par un TIRET CADRATIN (« – ») et non par des guillemets : une phrase qui COMMENCE par un tiret cadratin est une REPLIQUE, jamais de la narration -- et cela reste vrai meme si sa citation n'est pas refermee, et meme si les phrases suivantes commencent aussi par un tiret (c'est le meme echange qui continue). Meme regle pour une phrase qui commence par « (guillemet ouvrant), et pour une phrase qui commence par » seul : c'est une replique, ou la suite de la replique precedente, jamais de la narration. La difference avec la consigne 8 est simple : une INCISE DE PAROLE ne contient aucun mot prononce par le personnage, alors qu'une replique au tiret, si.
+11. La ligne « NARRATION DE CE CHAPITRE » (quand elle est presente) dit QUI raconte le recit dans ce chapitre : elle sert a COMPRENDRE le texte (a la premiere personne, le « je » du recit designe ce narrateur -- ce n'est pas un personnage a ajouter a la fiche). Elle ne change PAS le format : les phrases de NARRATION ne vont dans aucune liste, et un narrateur qui n'est pas un personnage n'est jamais un locuteur.
 
 Le livre analyse peut etre n'importe quel roman francais. Base-toi EXCLUSIVEMENT sur la fiche de personnages et le chapitre fournis ci-dessus : ne fais jamais appel a ta connaissance d'ouvrages existants pour inventer des noms, des personnages ou des liens.
 
@@ -795,7 +814,7 @@ MAX_LOTS_ABANDONNES = 25
 
 
 async def _analyser_lot(fiche: list, batch: list, provider: str, refusees: set,
-                        profondeur: int = 0) -> dict:
+                        profondeur: int = 0, narration: dict = None) -> dict:
     """
     Analyse un lot de phrases, en se protegeant de deux facons differentes de
     mal se passer cote fournisseur :
@@ -817,7 +836,8 @@ async def _analyser_lot(fiche: list, batch: list, provider: str, refusees: set,
 
     for essai in range(1, 4):
         try:
-            resultat = await _call_llm(_build_prompt(fiche, batch), provider)
+            resultat = await _call_llm(
+                _build_prompt(fiche, batch, narration), provider)
             return _normaliser_reponse(resultat, fiche, ids_envoyes)
         except BlocageContenu as e:
             # Inutile de retenter ici : _call_gemini a deja fait ses reessais.
@@ -849,7 +869,8 @@ async def _analyser_lot(fiche: list, batch: list, provider: str, refusees: set,
 
     resultat = {"personnages": [], "phrases": []}
     for moitie in (batch[:milieu], batch[milieu:]):
-        sous = await _analyser_lot(fiche, moitie, provider, refusees, profondeur + 1)
+        sous = await _analyser_lot(fiche, moitie, provider, refusees,
+                                   profondeur + 1, narration)
         # Fusion par nom : chaque moitie peut decouvrir des personnages
         # differents, aucun ne doit etre perdu.
         resultat["personnages"] = _fusionner_fiches(
@@ -860,7 +881,8 @@ async def _analyser_lot(fiche: list, batch: list, provider: str, refusees: set,
 
 
 async def _rattraper_refusees(sentences: list, phrases: list, refusees: set,
-                              fiche: list, replis: list) -> int:
+                              fiche: list, replis: list,
+                              narration: dict = None) -> int:
     """
     Un moteur distant a REFUSE certaines phrases (filtre de contenu). On les
     confie a des moteurs de SECOURS, essayes dans l'ordre (session du
@@ -892,7 +914,8 @@ async def _rattraper_refusees(sentences: list, phrases: list, refusees: set,
         for i in range(0, len(lot_complet), BATCH_SIZE_LOCAL):
             lot = lot_complet[i:i + BATCH_SIZE_LOCAL]
             try:
-                resultat = await _analyser_lot(fiche, lot, moteur, set())
+                resultat = await _analyser_lot(fiche, lot, moteur, set(), 0,
+                                               narration)
             except Exception as e:
                 print("   Rattrapage avec {} impossible : {}".format(moteur, str(e)[:140]))
                 continue
@@ -1043,7 +1066,8 @@ def _filtrer_repliques_non_vraisemblables(sentences: list, phrases: list) -> int
 
 
 async def analyze_chapter(chapter_text: str, fiche_personnages: list, provider: str = "gemini",
-                          provider_repli: str = None, regle: str = None) -> dict:
+                          provider_repli: str = None, regle: str = None,
+                          narration: dict = None) -> dict:
     """
     Analyse un chapitre : decoupe en phrases, appelle le moteur choisi
     (provider : "gemini", "mistral" ou "deepseek"), retourne la fiche
@@ -1065,6 +1089,10 @@ async def analyze_chapter(chapter_text: str, fiche_personnages: list, provider: 
     (`decoupage.REGLE_DIALOGUE` pour un livre en « mode dialogue »). Elle doit
     etre la MEME que celle de la page : c'est elle qui fixe les numeros de
     phrases enregistres dans `speaker_attribution`.
+
+    narration (optionnel, 14/12/2026) : la FICHE DE NARRATION du chapitre,
+    `{'narrateur': 'Nom du casting' | 'externe'}` -- voir `_build_prompt`.
+    Absent : le prompt est celui d'avant.
     """
     from modules.decoupage import REGLE_DIALOGUE as _REGLE_DIALOGUE
     sentences = _split_chapter_sentences(chapter_text, regle)
@@ -1082,7 +1110,8 @@ async def analyze_chapter(chapter_text: str, fiche_personnages: list, provider: 
         batch = sentences[i:i + taille_paquet]
         # _analyser_lot protege du refus de filtre du fournisseur : nouvel
         # essai, puis reduction du lot si le refus persiste.
-        result = await _analyser_lot(fiche, batch, provider, refusees)
+        result = await _analyser_lot(fiche, batch, provider, refusees, 0,
+                                     narration)
         # Une fiche vide renvoyee par l'IA ne remplace jamais la fiche
         # accumulee (cas vu en production) : sans ce garde-fou, toute la
         # fiche du livre est perdue et la Passe 2 est court-circuitée.
@@ -1146,7 +1175,8 @@ async def analyze_chapter(chapter_text: str, fiche_personnages: list, provider: 
         replis = [replis]
     replis = [r for r in (replis or []) if r and r != provider]
     if refusees and replis:
-        await _rattraper_refusees(sentences, phrases, refusees, fiche, replis)
+        await _rattraper_refusees(sentences, phrases, refusees, fiche, replis,
+                                  narration)
 
     return {
         "personnages": fiche,
@@ -2282,9 +2312,19 @@ def estimate_cast_cost(chapters_texts: list, provider: str = "gemini",
 
     calls += 1  # Passe 2 (consolidation des personnages)
 
+    # La passe « qui raconte ce chapitre ? » (14/12/2026) : un appel par chapitre,
+    # et SEULEMENT si le livre alterne (le filtre est decide pendant le casting,
+    # avec l'attribution). L'estimation la compte PRUDEMMENT pour tous les
+    # chapitres : on annonce au plus, jamais au moins.
+    narration_calls = chapters_count
+
     tokens_in = int((base_prompt_chars * calls + total_chars
-                     + total_sentences * JSON_OVERHEAD_CHARS) / CHARS_PER_TOKEN)
-    tokens_out = int(total_sentences * TOKENS_OUT_PER_SENTENCE) + PASSE2_OUT_TOKENS
+                     + total_sentences * JSON_OVERHEAD_CHARS
+                     + narration_calls * NARRATION_PROMPT_CHARS)
+                    / CHARS_PER_TOKEN)
+    tokens_out = (int(total_sentences * TOKENS_OUT_PER_SENTENCE)
+                  + PASSE2_OUT_TOKENS
+                  + narration_calls * NARRATION_OUT_TOKENS)
 
     price = PROVIDER_PRICES_USD[provider]
     cost_usd = (tokens_in / 1_000_000) * price["in"] + (tokens_out / 1_000_000) * price["out"]
@@ -2295,6 +2335,7 @@ def estimate_cast_cost(chapters_texts: list, provider: str = "gemini",
         "chapters": chapters_count,
         "sentences": total_sentences,
         "calls": calls,
+        "narration_calls": narration_calls,
         "tokens_in": tokens_in,
         "tokens_out": tokens_out,
         "cost_usd": round(cost_usd, 2),
@@ -2304,3 +2345,131 @@ def estimate_cast_cost(chapters_texts: list, provider: str = "gemini",
         "cost_display": ("gratuit (sur votre PC)" if provider == "local"
                          else _format_cost(cost_usd_max)),
     }
+
+
+# ==============================================================
+# LA « FICHE DE NARRATION » : qui raconte chaque chapitre ? (14/12/2026)
+# ==============================================================
+# Voir BACKLOG et ARCHITECTURE, 14/12/2026. Une question par chapitre, posee
+# APRES la Passe 2 (l'attribution est en base, les noms sont definitifs) -- et
+# SEULEMENT si le livre alterne vraiment deux instances narratives, ce que dit
+# la mesure GRATUITE de `modules/pov.py`.
+#
+# Ce qu'elle a coute, MESURE le 14/12/2026 : 34 chapitres, 1,62 centime pour
+# *Terrienne* -- a comparer aux 26 centimes de son casting. Un livre qui
+# n'alterne pas ne paie RIEN : la mesure l'ecarte avant tout appel.
+#
+# Le resultat va dans `pov_narrateurs` (chapitre -> nom du casting, ou
+# `externe` = le narrateur du livre) : le LECTEUR s'en sert pour choisir la voix
+# de la narration, et le PROMPT du casting (`_build_prompt`) peut le relire.
+
+CONSIGNE_NARRATION = """Tu analyses un roman francais pour une lecture a voix haute.
+
+QUESTION : ce chapitre est-il RACONTE par un PERSONNAGE de l'histoire (recit a la
+premiere personne : le narrateur dit \u00ab je \u00bb et raconte sa propre histoire), ou
+par un NARRATEUR EXTERNE (recit a la troisieme personne : \u00ab il \u00bb, \u00ab elle \u00bb,
+\u00ab ils \u00bb) ?
+
+Regles :
+1. \u00ab personnage \u00bb : le RECIT lui-meme est a la premiere personne. Le dialogue ne
+   compte pas : un chapitre a la troisieme personne peut contenir du \u00ab je \u00bb dans
+   les repliques des personnages.
+2. Si c'est un personnage qui raconte, donne son NOM exact, choisi dans la liste
+   des personnages du livre quand il y figure.
+3. \u00ab externe \u00bb : le recit est a la troisieme personne, meme s'il suit de tres pres
+   les pensees d'un personnage (focalisation interne).
+4. \u00ab incertain \u00bb : le texte ne permet pas de trancher (page de garde, sommaire,
+   remerciements, trop peu de texte...).
+
+Reponds UNIQUEMENT par un JSON, sans texte autour :
+{"verdict": "personnage"|"externe"|"incertain", "nom": "...", "pourquoi": "..."}"""
+
+NARRATION_OUT_TOKENS = 80
+# Taille moyenne d'un prompt de narration, MESUREE le 14/12/2026 sur *Terrienne*
+# (34 appels reels : ~2 200 caracteres chacun) -- sert a l'estimation du cout.
+NARRATION_PROMPT_CHARS = 2200
+
+
+def _build_prompt_narration(titre_livre, chapitre, noms, debut, milieu, fin) -> str:
+    """Le prompt d'UN chapitre : la consigne, puis ses extraits de RECIT.
+
+    `noms` : les personnages du livre -- des noms seuls (casting) ou des
+    couples (nom, nombre de repliques) : les deux marchent.
+    """
+    noms_simples = [nom[0] if isinstance(nom, (tuple, list)) else nom
+                    for nom in (noms or [])]
+    lignes = ["Livre : %s" % titre_livre,
+              "Chapitre : %s (index %s dans le lecteur)"
+              % (chapitre.get("title") or "(sans titre)", chapitre.get("index"))]
+    if noms_simples:
+        lignes.append("Personnages du livre : %s" % ", ".join(noms_simples[:14]))
+    blocs = ["\n".join(lignes),
+             "DEBUT DU RECIT (extrait) :\n" + (debut or "(aucun texte)")]
+    if milieu:
+        blocs.append("MILIEU (extrait) :\n" + milieu)
+    if fin:
+        blocs.append("FIN (extrait) :\n" + fin)
+    return (CONSIGNE_NARRATION + "\n\nCHAPITRE A EXAMINER :\n\n"
+            + "\n\n".join(blocs))
+
+
+async def analyser_narration(chapitres, attributions, noms, titre_livre="",
+                             provider="gemini", regle=None,
+                             deja=None) -> dict:
+    """La passe « qui raconte chaque chapitre ? » -> du JSON, pas de la base.
+
+    chapitres    : [{'index', 'title', 'text'}] (tels que `get_chapters` les rend)
+    attributions : {(chapitre, numero): locuteur} -- table speaker_attribution
+    noms         : les noms DEFINITIFS du casting (apres la Passe 2)
+    deja         : les chapitres DEJA designes (table `pov_narrateurs`) -- on ne
+                   repose pas la question pour eux (utile au re-cast : *Terrienne*
+                   a ses 24 designations, la passe ne coute alors RIEN)
+    Rend         : `{'alterne': bool, 'designations': {chapitre: {'narrateur',
+                   'source', 'preuve'}}, 'appels': int}`
+
+    FILTRE GRATUIT : si le livre n'alterne pas deux instances narratives, rend
+    `alterne = False` et `{}` SANS AUCUN APPEL -- un roman a un seul narrateur
+    ne paie rien. Une erreur sur un chapitre n'interrompt rien : ce chapitre
+    n'est simplement pas designe (le lecteur lui garde la voix du menu).
+    """
+    from modules.pov import (MIN_PHRASES_NARRATION, alterne_narration,
+                             extraits_de_narration, mesure_premiere_personne,
+                             phrases_de_narration)
+    deja = set(deja or ())
+    a_examiner, mesures = [], {}
+    for chapitre in chapitres:
+        phrases = phrases_de_narration(chapitre.get("text") or "",
+                                       chapitre.get("index"), attributions,
+                                       regle)
+        if len(phrases) < MIN_PHRASES_NARRATION:
+            continue
+        mesures[chapitre["index"]] = mesure_premiere_personne(phrases)
+        if chapitre["index"] in deja:
+            continue              # deja designe : rien a redemander (0 appel)
+        a_examiner.append((chapitre, phrases))
+    if not alterne_narration(mesures) or not a_examiner:
+        return {"alterne": alterne_narration(mesures), "designations": {},
+                "appels": 0}
+
+    designations, appels = {}, 0
+    for chapitre, phrases in a_examiner:
+        debut, milieu, fin = extraits_de_narration(phrases)
+        prompt = _build_prompt_narration(titre_livre, chapitre, noms,
+                                         debut, milieu, fin)
+        appels += 1
+        try:
+            reponse = await _call_llm(prompt, provider)
+        except Exception as erreur:
+            print("   Narration du chapitre {} non demandee : {}"
+                  .format(chapitre.get("index"), str(erreur)[:120]))
+            continue
+        verdict = str(reponse.get("verdict") or "").strip().lower()
+        nom = str(reponse.get("nom") or "").strip()
+        preuve = str(reponse.get("pourquoi") or "").strip()[:300]
+        if verdict == "personnage" and nom:
+            designations[int(chapitre["index"])] = {
+                "narrateur": nom, "source": "ia", "preuve": preuve}
+        elif verdict == "externe":
+            designations[int(chapitre["index"])] = {
+                "narrateur": "externe", "source": "ia", "preuve": preuve}
+    return {"alterne": True, "designations": designations, "appels": appels}

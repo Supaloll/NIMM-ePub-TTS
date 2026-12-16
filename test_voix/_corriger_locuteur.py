@@ -14,6 +14,10 @@ Quand une regle ne sait pas trancher, on corrige a la main — proprement :
   - on refuse d'ecrire si l'extrait designe plusieurs morceaux (il faut etre plus
     precis) ou si le locuteur demande n'est pas au casting du livre ;
   - avec `--ecrire` : copie datee de la base AVANT, ecriture, controle APRES.
+  - DEPUIS LE 08/12/2026 : chaque correction laisse une LIGNE AU JOURNAL
+    (`corrections_locuteur`, voir `modules/corrections.py`) avec la phrase,
+    l'avant, l'apres, la source et la date. C'est ce qui rendra les prochaines
+    ecoutes exploitables (mesure de qualite, passe IA ciblee, plus tard corpus).
 
 USAGE :
     python test_voix/_corriger_locuteur.py --livre 34 --texte "Ah bah"
@@ -32,6 +36,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 from core.epub_parser import get_chapters                          # noqa: E402
 from modules.decoupage import (phrases_avec_positions,             # noqa: E402
                                REGLE_ACTUELLE, REGLE_DIALOGUE)
+from modules import corrections as memoire_corrections             # noqa: E402
 
 BASE = RACINE / 'data' / 'nimm_epub.db'
 BIBLIOTHEQUE = RACINE / 'data' / 'library'
@@ -202,17 +207,18 @@ def main():
 
     conn = sqlite3.connect(str(BASE))
     conn.execute('PRAGMA busy_timeout = 20000')
-    with conn:
-        conn.executemany(
-            'UPDATE speaker_attribution SET speaker = ? WHERE book_id = ? '
-            'AND chapter_index = ? AND sentence_idx = ?',
-            [(options['locuteur'], options['livre'], chapitre, index)
-             for chapitre, index, _l, _t in trouve])
-        conn.execute(
-            'UPDATE voices SET line_count = (SELECT COUNT(*) FROM '
-            'speaker_attribution WHERE book_id = voices.book_id AND '
-            'speaker = voices.character_name) WHERE book_id = ?',
-            (options['livre'],))
+    # Depuis le 08/12/2026, la correction passe par `modules/corrections.py` :
+    # elle ecrit la lecture (`speaker_attribution`), remet a jour le nombre de
+    # repliques du personnage, et laisse une LIGNE AU JOURNAL (avant, apres,
+    # texte, source, date). Sans cela, chaque ecoute de Laurent etait perdue.
+    traces = 0
+    for chapitre, index, _l, texte in trouve:
+        if memoire_corrections.corriger_phrase(
+                conn, options['livre'], chapitre, index, options['locuteur'],
+                texte=texte, source='humain',
+                note='outil test_voix/_corriger_locuteur.py'):
+            traces += 1
+    conn.commit()
     restants = 0
     for chapitre, index, _l, _t in trouve:
         lu = conn.execute('SELECT speaker FROM speaker_attribution WHERE '
@@ -225,6 +231,9 @@ def main():
     print('  ecrit : %d morceaux. relecture : %s'
           % (len(trouve),
              'OK' if not restants else '%d A REGARDER' % restants))
+    print('  journal des corrections : %d ligne(s) ajoutee(s) -- total du '
+          'livre : %d' % (traces,
+                          memoire_corrections.compter(conn, options['livre'])))
     print('  RETOUR ARRIERE : recopier %s sur data/%s'
           % (copie.name, BASE.name))
     print('  A FAIRE COTE LECTEUR : recharger la page.')

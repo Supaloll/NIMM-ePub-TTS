@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512.png" />
   <title>NIMM ePub</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261021-1" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261216-1" />
 </head>
 <body>
   <div id="app">
@@ -212,6 +212,22 @@
               <line x1="19" y1="5" x2="19" y2="19"/>
             </svg>
           </button>
+
+          <!-- SIGNET DE PRE-DEBUG (demande de Laurent, 12/12/2026).
+               « Ce qui me manque, c'est de pouvoir, quand je suis en train
+               d'écouter, tagger les phrases problématiques […] un système de
+               signet avec le problème décrit. » Un SEUL bouton, gros, à portée
+               de pouce : Laurent écoute en conduisant, et un signet se pose
+               sans quitter la route. Il n'ouvre aucun menu et ne corrige RIEN
+               (sa demande expresse : « pas de correction alors que le lecteur
+               est en route ») ; sa catégorie se donne à l'arrêt, dans la liste
+               (bouton « Signets » du tiroir du menu, plus bas).
+               La barre passe donc de SEPT à HUIT commandes : c'est voulu, la
+               sécurité passe avant le compte rond. -->
+          <button id="signaler-btn" aria-label="Marquer cette phrase comme à revoir"
+                  title="Marquer cette phrase : je la retrouverai dans mes signets">
+            🔖
+          </button>
         </div>
 
         <!-- =========== POIGNÉE DU TIROIR DU MENU (22/09/2026) ===========
@@ -244,8 +260,30 @@
         </button>
 
         <div id="reader-settings">
-          <button id="multivoice-btn" aria-label="Activer les voix multiples par personnage">
-            🎭 Voix multiples
+          <!-- MODE DE LECTURE (16/12/2026, chantier « lecteur unique », demande de
+               Laurent) : « 🎭 Voix multiples » [flèche] « 📖 Lecteur unique ».
+               La FLÈCHE est le bouton : elle pointe vers le côté ACTIF (→ en
+               lecteur unique, ← en voix multiples) et le clic fait passer à
+               l'autre -- le PUT /api/books/{id}/multi_voice, jamais la fenêtre du
+               casting. Un livre NON CASTÉ a « Voix multiples » grisé (on voit
+               d'un coup d'œil s'il l'est) et la flèche lance alors le casting.
+               En cours de casting ou en erreur, les deux libellés s'effacent : le
+               bouton porte son texte d'avant (🎭 3/34, 🎭 Erreur, reessayer).
+               Rempli par _updateMultivoiceBtn (app.js). -->
+          <div id="multivoice-bascule" role="group"
+               aria-label="Mode de lecture : voix multiples ou lecteur unique">
+            <span id="multivoice-libelle-multi" class="bascule-libelle">🎭 Voix multiples</span>
+            <button type="button" id="multivoice-btn" aria-label="Activer les voix multiples par personnage">→</button>
+            <span id="multivoice-libelle-unique" class="bascule-libelle">📖 Lecteur unique</span>
+          </div>
+          <!-- LA FENÊTRE DU CASTING, pour un livre déjà casté (16/12/2026) : le
+               bouton 🎭 ne l'ouvre plus (un clic bascule le mode de lecture), donc
+               il faut ce chemin pour changer une voix. Caché tant que le livre
+               n'est pas casté (voir _updateMultivoiceBtn) : c'est la flèche qui
+               lance alors le casting. -->
+          <button type="button" id="cast-open-btn" aria-label="Ouvrir la fenêtre du casting"
+                  title="Changer les voix des personnages (le casting)">
+            🎭 Casting…
           </button>
           <button id="voices-open-btn" aria-label="Ecouter les voix"
                   title="Ecouter les voix disponibles et les annoter">
@@ -256,6 +294,14 @@
           <button id="bookmarks-open-btn" aria-label="Mes onglets"
                   title="Marquer un endroit et retrouver mes marques">
             🔖 Onglets
+          </button>
+          <!-- LES SIGNETS DE PRE-DEBUG (12/12/2026) : la LISTE de ce que Laurent
+               a marqué en écoutant, à classer à l'arrêt. Deux notions voisines
+               et distinctes : les ONGLETS disent « je reprendrai la lecture
+               ici », les SIGNETS disent « ce passage m'a dérangé ». -->
+          <button id="signalements-open-btn" aria-label="Mes signets"
+                  title="Les passages que j'ai marqués en écoutant, à classer">
+            📌 Signets<span id="signalements-compte"></span>
           </button>
           <!-- Mode lecture rapide (RSVP), DEPLACE ICI le 20/09/2026 (demande de
                Laurent) : il etait range avec les fleches de chapitre, alors que
@@ -471,6 +517,30 @@
         <span id="bookmarks-note"></span>
       </div>
       <div id="bookmarks-backdrop"></div>
+    </div>
+
+    <!-- ===================== PANNEAU SIGNETS ===================== -->
+    <!-- Demande de Laurent (12/12/2026) : « un système de signet avec le
+         problème décrit […] on les listerait, et je pourrais faire un signet
+         accompagné du souci que je remarque sur la phrase ». Ce panneau est la
+         LISTE : les signets NON CLASSÉS d'abord (posés d'un pouce, au volant),
+         qu'on classe ici, à l'arrêt, en un appui. Rien de tout ceci ne corrige
+         la lecture : voir modules/signalements.py. -->
+    <div id="signalements-panel" class="panel hidden" role="dialog"
+         aria-modal="true" aria-label="Mes signets">
+      <div id="signalements-panel-inner">
+        <div id="signalements-panel-header">
+          <span>Mes signets</span>
+          <button id="signalements-close-btn" aria-label="Fermer">✕</button>
+        </div>
+        <p id="signalements-hint">Ce que j'ai marqué en écoutant, pour ce livre
+           et ce profil. Les non classés d'abord : je leur donne leur catégorie
+           ici, à l'arrêt.</p>
+        <ul id="signalements-list" role="list"></ul>
+        <span id="signalements-vide">Aucun signet pour ce livre.</span>
+        <span id="signalements-note"></span>
+      </div>
+      <div id="signalements-backdrop"></div>
     </div>
 
     <!-- ===================== VUE RSVP ===================== -->
@@ -974,6 +1044,6 @@
 
   </div><!-- #app -->
 
-  <script src="/static/app.js?v=20261021-1"></script>
+  <script src="/static/app.js?v=20261216-1"></script>
 </body>
 </html>

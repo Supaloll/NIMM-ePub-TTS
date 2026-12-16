@@ -756,7 +756,8 @@ body {
 #rsvp-open-btn,
 #cache-open-btn,
 #incises-btn,
-#narrateur-chapitre-btn {
+#narrateur-chapitre-btn,
+#cast-open-btn {
   flex: 0 1 auto;
   min-height: 30px;
   padding: 5px 10px;
@@ -776,11 +777,13 @@ body {
 #rsvp-open-btn:hover,
 #cache-open-btn:hover,
 #incises-btn:hover,
-#narrateur-chapitre-btn:hover {
+#narrateur-chapitre-btn:hover:not(:disabled),
+#cast-open-btn:hover {
   border-color: var(--accent-dim);
   color: var(--accent);
 }
-#multivoice-btn:disabled {
+#multivoice-btn:disabled,
+#narrateur-chapitre-btn:disabled {
   opacity: 0.55;
   cursor: default;
 }
@@ -788,6 +791,29 @@ body {
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* ============================================================
+   MODE DE LECTURE : « 🎭 Voix multiples »  [flèche]  « 📖 Lecteur unique »
+   (16/12/2026, chantier « lecteur unique », demande de Laurent)
+   ============================================================
+   Le côté ACTIF prend la couleur d'accent ; « Voix multiples » est grisé tant que
+   le livre n'est pas casté (on voit d'un coup d'œil s'il l'est). La flèche est le
+   bouton : elle pointe vers le côté actif (« → » en lecteur unique, « ← » en voix
+   multiples) et le clic fait passer à l'autre. En état « seul » (casting en
+   cours, erreur) les deux libellés s'effacent : le bouton porte alors le texte
+   qu'il portait avant ce chantier. */
+#multivoice-bascule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-family: var(--font-ui);
+  white-space: nowrap;
+}
+.bascule-libelle { color: var(--text-muted); }
+.bascule-libelle.actif { color: var(--accent); font-weight: 600; }
+.bascule-libelle.indisponible { opacity: 0.45; }
+#multivoice-bascule.seul .bascule-libelle { display: none; }
 
 /* Les deux menus : la voix du narrateur prend la place restante, la vitesse
    garde sa taille naturelle. */
@@ -842,15 +868,15 @@ body {
    PANNEAU CHAPITRES
    ============================================================ */
 
-#chapters-panel, #bookmarks-panel {
+#chapters-panel, #bookmarks-panel, #signalements-panel {
   position: fixed;
   inset: 0;
   z-index: 200;
   display: flex;
 }
-#chapters-panel.hidden, #bookmarks-panel.hidden { display: none; }
+#chapters-panel.hidden, #bookmarks-panel.hidden, #signalements-panel.hidden { display: none; }
 
-#chapters-panel-inner, #bookmarks-panel-inner {
+#chapters-panel-inner, #bookmarks-panel-inner, #signalements-panel-inner {
   width: min(320px, 85vw);
   height: 100%;
   background: var(--bg-surface);
@@ -865,7 +891,7 @@ body {
   to   { transform: translateX(0); }
 }
 
-#chapters-panel-header, #bookmarks-panel-header {
+#chapters-panel-header, #bookmarks-panel-header, #signalements-panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -876,7 +902,7 @@ body {
   flex-shrink: 0;
 }
 
-#chapters-close-btn, #bookmarks-close-btn {
+#chapters-close-btn, #bookmarks-close-btn, #signalements-close-btn {
   background: none;
   border: none;
   color: var(--text-muted);
@@ -885,7 +911,7 @@ body {
   padding: 4px 8px;
   border-radius: var(--radius-sm);
 }
-#chapters-close-btn:hover, #bookmarks-close-btn:hover { color: var(--text); }
+#chapters-close-btn:hover, #bookmarks-close-btn:hover, #signalements-close-btn:hover { color: var(--text); }
 
 #chapters-list {
   list-style: none;
@@ -927,7 +953,7 @@ body {
   padding-top: 1px;
 }
 
-#chapters-backdrop, #bookmarks-backdrop {
+#chapters-backdrop, #bookmarks-backdrop, #signalements-backdrop {
   flex: 1;
   background: rgba(0,0,0,0.5);
   cursor: pointer;
@@ -998,6 +1024,109 @@ body {
   color: var(--text-dim);
 }
 #bookmarks-vide.hidden { display: none; }
+
+/* ============================================================
+   PANNEAU SIGNETS (pré-débug) — 12/12/2026
+   Demande de Laurent : « un système de signet avec le problème décrit ».
+   Le panneau et le fond reprennent le style des onglets ; seuls les
+   éléments propres aux signets sont décrits ici : une ligne par signet,
+   sa phrase, sa catégorie (un menu) et une remarque libre.
+   ============================================================ */
+
+#signalements-hint {
+  margin: 0;
+  padding: 12px 16px 0;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+
+#signalements-list {
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  padding: 0;
+}
+
+.signalement-item {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+/* Un signet posé au volant n'a pas encore de catégorie : c'est LUI qu'on vient
+   classer, donc il se voit un peu plus que les autres. */
+.signalement-item.non-classe { background: rgba(255, 255, 255, 0.04); }
+
+.signalement-tete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.signalement-resume { flex: 1; color: var(--text-dim); font-size: 0.72rem; }
+.signalement-texte { color: var(--text); font-size: 0.82rem; line-height: 1.35; }
+.signalement-texte:hover { text-decoration: underline; cursor: pointer; }
+
+.signalement-outils { display: flex; align-items: center; gap: 6px; }
+.signalement-motif {
+  flex: 1;
+  background: var(--bg-hover);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  padding: 6px 8px;
+}
+.signalement-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-hover);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  padding: 6px 8px;
+}
+
+.signalement-del-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.signalement-del-btn:hover { color: #e5484d; }
+
+#signalements-vide {
+  padding: 16px;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+#signalements-vide.hidden { display: none; }
+
+#signalements-note {
+  padding: 10px 16px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+#signalements-note:empty { padding: 0; }
+
+/* Le bouton du lecteur : un signet, gros, à portée de pouce (volant). */
+#signaler-btn {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+#signalements-compte {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
 
 #bookmarks-note {
   padding: 0 16px 16px;

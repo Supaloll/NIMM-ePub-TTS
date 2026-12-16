@@ -39,6 +39,8 @@ const code   = extraire(source, '_voixDuNarrateur') + '\n'
 // Les globales de app.js dont ces deux fonctions ont besoin.
 let _incisesNarrateur = false;
 let _chapterIncises   = {};
+// Les morceaux DÉCIDÉS (08/12/2026) : appliqués quel que soit le réglage.
+let _chapterMorceaux  = {};
 const NARRATEUR_VOIX_DEFAUT = 'fr-CH-ArianeNeural';
 const document = { getElementById: () => ({ value: 'VOIX_NARRATEUR' }) };
 
@@ -51,6 +53,7 @@ const sortie = [];
 for (const c of cas) {
   _incisesNarrateur = !!c.narrateur;
   _chapterIncises   = c.spans ? { 0: c.spans } : {};
+  _chapterMorceaux  = c.decides ? { 0: c.decides } : {};
   const morceaux = _morceauxDeLaPhrase(c.texte, 0, {
     voice: 'VOIX_PERSONNAGE', pitch: '+2Hz', rate: '+5%'
   });

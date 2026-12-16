@@ -80,6 +80,9 @@ function extraireFonction(nom) {
   return lignes.slice(debutFn, finFn + 1).join('\n');
 }
 const codeIncises = extraireFonction('_voixDuNarrateur') + '\n'
+                  // 16/12/2026 : le MODE DE LECTURE, lu par `_voixDuNarrateur` et
+                  // par `_voiceForSentence` (voix multiples / lecteur unique).
+                  + extraireFonction('_estLecteurUnique') + '\n'
                   + extraireFonction('_morceauxDeLaPhrase');
 
 const entete = [
@@ -122,6 +125,10 @@ egal('non renseignee aussi',             api._vitesseDeFiche(undefined), null);
 console.log('');
 console.log('2) la playlist porte la vitesse de chaque personnage');
 const livre = {
+  // MODE DE LECTURE (16/12/2026) : 1 = voix multiples, l'etat d'un livre caste.
+  // Sans ce drapeau, le livre serait en « lecteur unique » et tout partirait avec
+  // la voix du menu -- ce n'est pas ce que cette section eprouve.
+  multi_voice_enabled: 1,
   voices: {
     'Edmond Dantes': { voice_id: 'kyutai:2223_1745_000009-0002', pitch: '+4Hz', rate: '+10%' },
     'Fernand':       { voice_id: 'kyutai:296_1028_000022-0001',  pitch: '+0Hz', rate: '+0%' },

@@ -11,6 +11,53 @@ Son but : trouver les phrases où ces règles se trompent. Écrit le 19/09/2026,
 > le narrateur) ; et **97 contrôles automatisés** protègent maintenant le module.
 > La section 4 donne les **cas réels mesurés le 18/11/2026** : ce sont eux qui
 > restent à traiter.
+>
+> **Ce qui a changé le 08/12/2026** : six motifs sont passés sur la même phrase,
+> et **deux d'entre eux trouvent souvent la même incise** (« , se dit-il, »).
+> Elle était donc retirée **deux fois**, sur des indices qui avaient déjà bougé,
+> ce qui **détruisait des mots prononcés** :
+>
+>     le livre dit     : « Voyons, se dit-il, soyons homme !
+>     avant le correctif : « Voyons me !
+>     depuis            : « Voyons soyons homme !
+>
+> Le module **dédoublonne** maintenant les incises et **garantit que deux
+> incises ne se recouvrent jamais** (le plus à gauche gagne) ; une incise qui
+> contient « ? », « ! » ou « ; » est **refusée** (un signe fort coupe la
+> parole : le motif a débordé sur la réplique). Mesure : **33 phrases** de
+> 15 livres étaient touchées, et **59 phrases** retrouvent du texte perdu —
+> **aucun texte vidé, aucun raccourci**. Le banc d'incise est passé de
+> **3 contrôles en échec** (« se demanda-t-elle », « se reprit-il ») à
+> **108 contrôles / 0 échec**. Le **texte affiché** ne change toujours pas :
+> seule la version **parlée** est réparée.
+>
+> **Et la liste des verbes s'est agrandie le même soir** (signalement de Laurent :
+> « – Ah, quand-même, **plaisanta-t-il**, on se détend un peu… » était **tout**
+> lu par le dentiste, parce que « plaisanta » n'était pas dans la liste). Mesure
+> sur 15 livres castés : **131 formes** de verbes de parole n'étaient pas vues
+> (« commenta » 12 fois, « approuva » 13, « rétorqua » 13, « annonça » 10,
+> « affirma » 9, « pensa » 9…). **La liste est maintenant en deux morceaux, et
+> c'est volontaire** :
+>
+> - `VERBES` : la liste historique, utilisée par **tous** les motifs. Rien n'y a
+>   été ajouté.
+> - `VERBES_NOUVEAUX` : les formes ajoutées. Elles ne sont acceptées que dans
+>   **trois** motifs, ceux où la suite ne peut pas être ambiguë :
+>   le **pronom sujet** (`, plaisanta-t-il`), le **nom propre**
+>   (`, commenta Geemader`) et l'**inversion** (`, m'a-t-il plaisanté`).
+>   ⚠️ **Jamais** avec un article : le motif historique accepte « article + nom »
+>   pour pouvoir lire « , dit **le comte** », mais un verbe ajouté y ferait entrer
+>   des **compléments** — mesuré, et c'est le piège :
+>
+>         « Le général, encore une fois dompté, hésita un instant ; »   -> NARRATION
+>         « Il répartit la somme entre les héritiers. »                  -> NARRATION
+>
+>   Ces deux-là sont désormais **laissés tels quels** (un test les gèle). Coût de
+>   l'ajout, mesuré : **336 phrases** dont la version parlée change sur
+>   129 418 examinées, **0 phrase vidée**, et **aucune fausse incise « verbe +
+>   article »** (vérifié après coup : `test_voix/_diag_verbes_risques.py` répond
+>   « aucun »). Cinq verbes ont même été **écartés après mesure**
+>   (« reconnut », « hésita », « repartit », puis « jeta », « prévint »).
 
 ---
 

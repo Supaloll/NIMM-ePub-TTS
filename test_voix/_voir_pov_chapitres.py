@@ -57,7 +57,8 @@ RAPPORT = Path(__file__).resolve().parent / 'sortie_pov_chapitres.txt'
 # (`GET /api/books/{id}/pov`, dans `main.py`). Deux copies de la regle auraient
 # derive -- c'est arrive avec le decoupage des phrases.
 from modules.pov import (candidat_du_titre, candidat_du_texte, carte_du_livre,
-                         compte_par_nom, personnages_du_livre, rapprocher)
+                         compte_par_nom, narrateurs_du_livre,
+                         personnages_du_livre, rapprocher)
 
 # (les listes de mots, la normalisation et les deux detections -- titre et
 #  premiere ligne -- sont dans `modules/pov.py`)
@@ -183,9 +184,11 @@ def _rapport_d_un_livre(chemin, titre, narrateur, lignes, personnes):
 
     sortie.append('')
     sortie.append(' CHAPITRES SANS POV (la narration reste au narrateur du livre)')
-    sortie.append('     %d chapitres -- voici sur quoi ils ouvrent (c\'est la'
-                  ' que se cachent les surnoms et les pages de garde)'
-                  % len(sans_pov))
+    designes_externes = len([l for l in lignes
+                             if l['source'] == 'table' and not l['candidat']])
+    sortie.append('     %d chapitres, dont %d DESIGNES « externe » (table '
+                  'pov_narrateurs) -- les autres : surnoms et pages de garde'
+                  % (len(sans_pov), designes_externes))
     for exemple in lignes:
         if not exemple['candidat']:
             sortie.append('     chapitre %d : titre « %s »  debut : %s'
@@ -200,6 +203,7 @@ def _resume_d_un_livre(chemin, titre, narrateur, lignes, personnes):
     compte = compte_par_nom(lignes)
     par_titre = len([l for l in lignes if l['source'] == 'titre'])
     par_texte = len([l for l in lignes if l['source'] == 'texte'])
+    par_table = len([l for l in lignes if l['source'] == 'table'])
     sans_pov = len([l for l in lignes if not l['candidat']])
     reconnus = sorted([n for n, i in compte.items() if len(i) > 1],
                       key=lambda n: -len(compte[n]))
@@ -208,8 +212,9 @@ def _resume_d_un_livre(chemin, titre, narrateur, lignes, personnes):
         sortie.append('   livre  : %s   |   narrateur du livre : %s'
                       % (titre, narrateur))
     sortie.append('   %d chapitres : %d POV reconnus (par le titre %d / par le'
-                  ' texte %d), %d sans POV'
-                  % (len(lignes), len(compte), par_titre, par_texte, sans_pov))
+                  ' texte %d / designes %d), %d sans POV'
+                  % (len(lignes), len(compte), par_titre, par_texte, par_table,
+                     sans_pov))
     if reconnus:
         sortie.append('   POV    : %s' % ', '.join(
             '%s (%d)' % (nom, len(compte[nom])) for nom in reconnus))
@@ -276,7 +281,11 @@ def main():
         titre = info[1] if info else ''
         narrateur = (info[2] if info and info[2]
                      else '(voix par defaut du menu)')
-        lignes = carte_du_livre(chemin, personnes)
+        # Les DESIGNATIONS explicites du livre (table `pov_narrateurs`,
+        # 14/12/2026) : elles passent avant la regle du titre et de la premiere
+        # ligne -- comme dans le lecteur.
+        narrateurs = narrateurs_du_livre(conn, info[0]) if info else {}
+        lignes = carte_du_livre(chemin, personnes, narrateurs)
         detail += _rapport_d_un_livre(chemin, titre, narrateur, lignes, personnes)
         resume += _resume_d_un_livre(chemin, titre, narrateur, lignes, personnes)
         total_chapitres += len(lignes)

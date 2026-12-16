@@ -56,6 +56,19 @@ TESTS_PY = [
     # des voix en depend). Sans navigateur, sans moteur, sans appel facture.
     "test_recollage.py",
     "test_niveau_audio.py", "test_nettoyage_tts.py", "test_majuscules.py",
+    # Ajoute le 08/12/2026 : la MEMOIRE DES CORRECTIONS de locuteur. Il verifie
+    # sur une base jetable que le journal garde l'avant, l'apres, la phrase et la
+    # date, qu'il n'ecrase jamais rien, et que main.py cree bien la table.
+    "test_memoire_corrections.py",
+    # Ajoute le 08/12/2026 : les MORCEAUX de phrase (option A). Verifie sur base
+    # jetable les refus, la derniere decision qui gagne, et l'annulation.
+    "test_morceaux.py",
+    # Ajoute le 12/12/2026 : les SIGNETS DE PRE-DEBUG (demande de Laurent :
+    # « tagger les phrases problematiques » en ecoutant). Verifie sur base
+    # jetable qu'un signet ne corrige RIEN (speaker_attribution,
+    # corrections_locuteur et sentence_parts restent vides), qu'un seul appui
+    # suffit au volant, et que les onze categories sont celles du module.
+    "test_signalements.py",
     "test_incise_seule.py", "test_pool_casting.py", "test_residus_html.py",
     "test_onglets.py",
     # Ajoute le 21/09/2026 : ce test verifie l'ATTRIBUTION des voix (dont la
@@ -99,6 +112,13 @@ TESTS_PY = [
     # `modules/pov.py`, et la decision de l'audit -- la carte ne dit que QUI
     # raconte, la voix se relit dans le casting (sinon elle serait figee).
     "test_pov_carte.py",
+    # Ajoute le 16/12/2026 : le MODE DE LECTURE « lecteur unique » (demande de
+    # Laurent). Verifie la route `PUT /api/books/{id}/multi_voice` sur une base
+    # JETABLE : le drapeau du livre bascule, le livre reste caste, et AUCUNE
+    # donnee du casting ne bouge (rien a refaire, rien a repayer) ; un livre non
+    # caste ne peut pas passer en voix multiples. Le pendant cote page est
+    # `test_lecteur_unique.js`.
+    "test_lecteur_unique.py",
 ]
 
 

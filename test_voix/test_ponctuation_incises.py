@@ -126,6 +126,29 @@ def main():
     verifier('« se reprit-il aussitot » : gardee car suivie d un mot',
              retirer_incises('\u2014 Non, se reprit-il aussitot.') ==
              '\u2014 Non, se reprit-il aussitot.')
+    print('')
+    print('3 quinquies) les VERBES AJOUTES le 08/12/2026 (signalement de Laurent)')
+    # Sa phrase, mot pour mot : « plaisanta » n'était pas dans la liste, donc
+    # l'incise n'était pas vue et TOUT était lu par le dentiste.
+    egal('le cas de Laurent : « , plaisanta-t-il, »',
+         retirer_incises('\u2013 Ah, quand-m\u00eame, plaisanta-t-il, on se '
+                         'd\u00e9tend un peu\u2026'),
+         '\u2013 Ah, quand-m\u00eame on se d\u00e9tend un peu\u2026')
+    egal('verbe ajout\u00e9 suivi d un NOM PROPRE', 
+         retirer_incises('\u2013 Soit, commenta Geemader, un peu d\u00e9pass\u00e9.'),
+         '\u2013 Soit un peu d\u00e9pass\u00e9.')
+    # Les deux PIEGES mesures : un verbe ajoute suivi d un ARTICLE est un
+    # COMPLEMENT, pas un sujet. Rien ne doit etre retire.
+    egal('PIEGE : « , h\u00e9sita un instant ; » reste intact',
+         retirer_incises('Le g\u00e9n\u00e9ral, encore une fois dompt\u00e9, '
+                         'h\u00e9sita un instant ; mais enfin, il parla.'),
+         'Le g\u00e9n\u00e9ral, encore une fois dompt\u00e9, h\u00e9sita un '
+         'instant ; mais enfin, il parla.')
+    egal('PIEGE : « r\u00e9partit la somme » reste intact',
+         retirer_incises('Il r\u00e9partit la somme entre les h\u00e9ritiers.'),
+         'Il r\u00e9partit la somme entre les h\u00e9ritiers.')
+
+
 
     print('')
     print('3 quater) la RELATIVE qui suit l incise part avec elle (18/09 au soir)')

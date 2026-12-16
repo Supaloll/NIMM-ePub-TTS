@@ -27,6 +27,18 @@ from core.epub_parser import sniff_image_type
 # definir_voix_edge() juste apres la definition du catalogue.
 from modules import voice_casting
 
+# La memoire des corrections de locuteur (08/12/2026) : un journal de ce que
+# l'oreille de Laurent a corrige (livre, chapitre, phrase, texte, avant, apres,
+# source, date). Le lecteur ne la lit pas : `speaker_attribution` reste la
+# reference. Elle garde la TRACE, pour que chaque ecoute serve plus tard.
+from modules import corrections as memoire_corrections
+from modules import morceaux as memoire_morceaux
+# Les SIGNETS DE PRE-DEBUG (12/12/2026) : Laurent marque en écoutant ce qui le
+# dérange, et on regarde ensemble à la maison. Sa demande est explicite : « pas
+# de correction alors que le lecteur est en route ». Ce module n'écrit donc
+# JAMAIS dans les tables de casting ni de lecture.
+from modules import signalements as memoire_signalements
+
 # --- Chemins ---
 BASE_DIR = Path(__file__).parent
 DATA_DIR = BASE_DIR / "data"
@@ -231,6 +243,21 @@ def init_db():
             PRIMARY KEY (book_id, chapter_index, sentence_idx)
         )
     """)
+    # Memoire des corrections de locuteur (08/12/2026). Table ADDITIVE : elle
+    # n'est lue par aucune route du lecteur, elle garde la trace de ce que
+    # l'oreille a corrige (avant / apres / source / date), avec la phrase
+    # elle-meme pour survivre a un re-decoupage. Voir `modules/corrections.py`.
+    memoire_corrections.assurer_table(conn)
+    # Les MORCEAUX de phrase (08/12/2026) : la partie d'une phrase qui doit etre
+    # lue par quelqu'un d'autre que son locuteur principal (la queue « bouche
+    # ouverte » apres une incise, par exemple). Journal additif lui aussi ; le
+    # lecteur s'en servira comme des incises. Voir `modules/morceaux.py`.
+    memoire_morceaux.assurer_table(conn)
+    # Les SIGNETS DE PRE-DEBUG (12/12/2026) : la table ou Laurent pose ce qui l'a
+    # derange en ecoutant. AUCUNE route de lecture ne la lit : marquer ne change
+    # pas un mot de ce qu'il entend (« pas de correction alors que le lecteur est
+    # en route », sa demande du jour). Voir `modules/signalements.py`.
+    memoire_signalements.assurer_table(conn)
     # Regroupement d'alias : "ces noms designent la meme personne"
     # (session du 12/09/2026). Le nom principal garde sa fiche ; chaque
     # alias garde sa propre ligne de voix (donc sa voix reste modifiable
@@ -290,6 +317,17 @@ def init_db():
     # ne change de comportement du seul fait de sa creation.
     from modules.pov import creer_table_surnoms
     creer_table_surnoms(conn)
+    # --- Table des NARRATEURS DE CHAPITRE (14/12/2026) ---
+    # Quand le titre d'un chapitre ne dit PAS qui raconte (les chapitres de
+    # *Terrienne* s'appellent « Chapitre N »), la regle du titre et de la
+    # premiere ligne n'a rien a se mettre sous la dent. Cette table dit, chapitre
+    # par chapitre, qui raconte : le nom d'un personnage du CASTING, ou `externe`
+    # (le narrateur du livre, celui du menu). Sa definition vit avec la regle qui
+    # la lit (`modules/pov.py`, `creer_table_narrateurs`) : une seule definition,
+    # donc aucune derive possible. La table est VIDE au depart : aucun livre ne
+    # change de comportement du seul fait de sa creation.
+    from modules.pov import creer_table_narrateurs
+    creer_table_narrateurs(conn)
     conn.execute("UPDATE books SET cast_status = 'error' WHERE cast_status LIKE 'processing%'")
     conn.commit()
     conn.close()
@@ -349,6 +387,30 @@ class BookmarkData(BaseModel):
     chapter_index: int = 0
     cursor_idx: int = 0
     label: str = ""
+
+class SignalementData(BaseModel):
+    """Un signet de PRE-DEBUG : ou l'on etait, ce qu'on a entendu, et pourquoi.
+
+    Tous les champs sont facultatifs sauf la position : le geste du volant
+    n'envoie QUE le chapitre et la phrase ; le motif et la note se donnent a
+    l'arret, depuis la liste (voir `modules/signalements.py`).
+    """
+    chapter_index: int = 0
+    sentence_idx: int = 0
+    motif: str = ""
+    texte: str = ""
+    voix: str = ""
+    mot: str = ""
+    graphie: str = ""
+    note: str = ""
+
+class SignalementClassement(BaseModel):
+    """Le classement d'un signet, a l'arret. `None` = ne pas y toucher."""
+    motif: "str | None" = None
+    mot: "str | None" = None
+    graphie: "str | None" = None
+    note: "str | None" = None
+    statut: "str | None" = None
 
 # --- Vocabulaire d'un livre (les MAJUSCULES, demande de Laurent, 19/09/2026) ---
 # Pour remettre en casse normale les mots ecrits TOUT EN MAJUSCULES, il faut
@@ -1099,6 +1161,57 @@ async def set_narrateur_par_chapitre(book_id: int,
     return {"ok": True, "narrateur_par_chapitre": bool(demande.actif)}
 
 
+class MultiVoiceRequest(BaseModel):
+    """Le MODE DE LECTURE d'un livre : voix multiples, ou un seul lecteur ?"""
+    actif: bool = True
+
+
+@app.put("/api/books/{book_id}/multi_voice")
+async def set_multi_voice(book_id: int, demande: MultiVoiceRequest,
+                          user_id: int):
+    """Retient, POUR CE LIVRE, son MODE DE LECTURE (16/12/2026, demande de Laurent).
+
+    Deux facons de lire le MEME livre caste :
+      - voix multiples (1) : chaque personnage lu par SA voix, comme avant ;
+      - lecteur unique (0) : UNE seule voix pour tout le livre -- la narration ET
+        les repliques --, celle du narrateur, le menu du bas. Motif de Laurent :
+        « ca me permettra de tester les qualites des voix sur du long terme ».
+
+    Ce reglage ne touche a AUCUNE donnee : ni `speaker_attribution`, ni `voices`,
+    ni `cast_fiche`, ni `pov_narrateurs`. Comme la route du narrateur par chapitre,
+    « il ne change que la FACON DE LIRE » : on rebascule en voix multiples sans
+    rien refaire, et sans rien repayer. Les audios deja synthetises restent dans
+    le cache (chacun porte sa voix) : seul change ce qui est DEMANDE au moteur.
+
+    La page suit ce drapeau dans `_estLecteurUnique` (app.js) : le mode unique y
+    neutralise AUSSI le reglage « narrateur par chapitre » (sans le modifier en
+    base), pour que « lecteur unique » veuille dire UNE voix pour tout.
+
+    Garde-fou : un livre qui n'est PAS caste n'a rien a lire en plusieurs voix
+    (la page grise deja le cote « Voix multiples » dans ce cas) -- on refuse donc
+    de l'allumer. `cast_status` reste le marqueur « caste ou non » ; ce drapeau-ci
+    n'est que le MODE DE LECTURE.
+    """
+    conn = get_db()
+    book = conn.execute(
+        "SELECT cast_status FROM books WHERE id = ? AND user_id = ?",
+        (book_id, user_id)).fetchone()
+    if not book:
+        conn.close()
+        raise HTTPException(404, "Livre introuvable")
+    if demande.actif and (book["cast_status"] or "none") != "done":
+        conn.close()
+        raise HTTPException(
+            400, "Ce livre n'est pas caste : les voix multiples ne sont pas"
+                 " disponibles.")
+    conn.execute(
+        "UPDATE books SET multi_voice_enabled = ? WHERE id = ? AND user_id = ?",
+        (1 if demande.actif else 0, book_id, user_id))
+    conn.commit()
+    conn.close()
+    return {"ok": True, "multi_voice_enabled": bool(demande.actif)}
+
+
 @app.get("/api/books/{book_id}/pov")
 async def get_pov_du_livre(book_id: int, user_id: int):
     """Qui raconte chaque chapitre de ce livre ? (15/10/2026)
@@ -1126,7 +1239,8 @@ async def get_pov_du_livre(book_id: int, user_id: int):
     modifie.
     """
     from modules.pov import (carte_du_livre, carte_pour_api,
-                             personnages_du_livre, sans_voix_pour_api)
+                             narrateurs_du_livre, personnages_du_livre,
+                             sans_voix_pour_api)
 
     conn = get_db()
     book = conn.execute(
@@ -1137,6 +1251,10 @@ async def get_pov_du_livre(book_id: int, user_id: int):
         raise HTTPException(404, "Livre introuvable")
 
     personnes = personnages_du_livre(conn, book_id)
+    # Les DESIGNATIONS explicites du livre (table `pov_narrateurs`, 14/12/2026) :
+    # elles passent AVANT la regle du titre et de la premiere ligne. Un livre sans
+    # designation rend un dict vide, donc la carte est exactement celle d'avant.
+    narrateurs = narrateurs_du_livre(conn, book_id)
     conn.close()
 
     if not personnes:
@@ -1144,7 +1262,8 @@ async def get_pov_du_livre(book_id: int, user_id: int):
         return {"book_id": book_id, "pov": {}, "sans_voix": {},
                 "raison": "aucun casting"}
 
-    lignes = carte_du_livre(LIBRARY_DIR / book["filename"], personnes)
+    lignes = carte_du_livre(LIBRARY_DIR / book["filename"], personnes,
+                            narrateurs)
     return {"book_id": book_id,
             "pov": carte_pour_api(lignes),
             "sans_voix": sans_voix_pour_api(lignes)}
@@ -1223,6 +1342,47 @@ async def get_chapter_incises(book_id: int, chapter_index: int, user_id: int):
             trouvees[idx] = [[debut, fin] for debut, fin in spans]
 
     return {"chapter_index": chapter_index, "regle": regle, "incises": trouvees}
+
+
+@app.get("/api/books/{book_id}/chapter/{chapter_index}/morceaux")
+async def get_chapter_morceaux(book_id: int, chapter_index: int, user_id: int):
+    """Les MORCEAUX déjà DÉCIDÉS d'un chapitre : {n° de phrase: [[début, fin, locuteur]]}.
+
+    Demande de Laurent, 08/12/2026, dans la suite des incises : une phrase peut
+    mélanger deux voix, et ce qui RESTE après l'incise n'est pas toujours une
+    suite de réplique.
+
+        – Non, dit-il, pas ça.                    -> « pas ça » est PRONONCÉ
+        – Aa arhh…, fit Virgil, bouche ouverte.   -> « bouche ouverte » est RACONTÉ
+
+    Même forme, sens opposé : aucune règle ne tranche, donc la décision est prise
+    par une IA ciblée (passe 1 bis) ou par l'oreille, et gardée dans
+    `sentence_parts` (voir `modules/morceaux.py`).
+
+    POURQUOI UN POINT D'ENTRÉE SÉPARÉ de celui des incises : le contrat des
+    incises ne bouge pas (aucun risque de régression), et surtout ces morceaux-ci
+    s'appliquent TOUJOURS, même quand le livre est réglé sur « incises muettes » :
+    ce n'est pas une incise qu'on choisit de taire, c'est du texte du livre qu'il
+    faut lire -- par le narrateur au lieu du personnage.
+
+    La page ne connaît aucune règle : elle reçoit des positions et coupe.
+    """
+    conn = get_db()
+    book = conn.execute(
+        "SELECT id FROM books WHERE id = ? AND user_id = ?", (book_id, user_id)
+    ).fetchone()
+    if not book:
+        conn.close()
+        raise HTTPException(404, "Livre introuvable")
+    from modules import morceaux as _morceaux
+    decides = _morceaux.pour_chapitre(conn, book_id, chapter_index)
+    conn.close()
+    return {
+        "chapter_index": chapter_index,
+        "morceaux": {str(idx): [[debut, fin, locuteur]
+                                for debut, fin, locuteur in liste]
+                     for idx, liste in decides.items()},
+    }
 
 # --- Distribution de voix par personnage (IA) ---
 
@@ -2026,6 +2186,92 @@ def _regle_pour_casting(book, jamais_attribue: bool) -> str:
     return REGLE_ACTUELLE_RECOLLE if _mode_recolle(book) else REGLE_ACTUELLE
 
 
+async def _passe_echanges_du_casting(conn, book_id: int, chapters: list,
+                                     regle: str, provider: str = "gemini") -> dict:
+    """LA PASSE ECHANGES dans le casting (15/12/2026).
+
+    Demande de Laurent : « un LLM n'est pas au niveau d'un enfant de 12 ans
+    pour comprendre qui parle ». La Passe 1 envoie des lots de 150 phrases et
+    demande un locuteur par phrase : un formulaire. Ici, on renvoie a l'IA
+    chaque ECHANGE SUSPECT -- la CONVERSATION ENTIERE, un appel par echange
+    (`modules/echanges.py`). Le declencheur est l'INCOHERENCE : un
+    paragraphe-replique qui porte deux personnages differents. Mesure du
+    15/12/2026 sur *Terrienne* : 4 incoherences contre 128 simples ruptures
+    d'alternance, dont 4 sur 5 sont un enchainement NORMAL -- le casting ne
+    paie donc que pour les vrais defauts (`forts_seulement=True`).
+
+    GARDE-FOU DE QUALITE : une relecture n'est ecrite QUE si elle REDUIT le
+    nombre de defauts mesures sur cet echange. Sinon on garde l'attribution de
+    la Passe 1 -- une passe de plus ne doit pas ajouter de la variance la ou
+    tout allait bien. Un nom de personnage inconnu du casting n'est jamais
+    ecrit.
+
+    Rien n'est jamais bloquant : une erreur ici laisse le casting tel qu'il
+    est (meme principe que la fiche de narration).
+    """
+    from modules import echanges as _echanges
+    from modules import corrections as _corrections
+    from modules.pov import narrateurs_du_livre
+
+    fiches = {}
+    for nom, genre, age in conn.execute(
+            "SELECT character_name, genre, age FROM cast_fiche "
+            "WHERE book_id = ?", (book_id,)):
+        fiches[nom] = {'nom': nom, 'genre': genre, 'age': age}
+
+    attributions = {}
+    for chapitre, idx, speaker in conn.execute(
+            "SELECT chapter_index, sentence_idx, speaker "
+            "FROM speaker_attribution WHERE book_id = ?", (book_id,)):
+        attributions.setdefault(chapitre, {})[idx] = speaker
+
+    narrateurs = narrateurs_du_livre(conn, book_id)
+    noms_du_livre = {ligne[0] for ligne in conn.execute(
+        "SELECT character_name FROM voices WHERE book_id = ?", (book_id,))}
+
+    appels = ecrits = refuses = 0
+    for ch in chapters:
+        locuteurs = dict(attributions.get(ch['index'], {}))
+        if not locuteurs:
+            continue
+        noms = {v for v in locuteurs.values() if v != 'narration'}
+        fiche_chapitre = [fiches[n] for n in sorted(noms) if n in fiches]
+        if not fiche_chapitre:
+            continue
+        resultats, nb = await _echanges.analyser_chapitre(
+            ch['text'], regle, locuteurs, fiche_chapitre, provider=provider,
+            narration=narrateurs.get(ch['index']), forts_seulement=True)
+        appels += nb
+        for r in resultats:
+            debut, fin = r['debut'], r['fin']
+            apres = dict(locuteurs)
+            for idx, nom in r['propose'].items():
+                if not debut <= idx <= fin:
+                    continue
+                if nom != 'narration' and nom not in noms_du_livre:
+                    continue          # jamais un personnage hors casting
+                apres[idx] = nom
+            changements = [(idx, locuteurs.get(idx), apres.get(idx))
+                           for idx in sorted(apres)
+                           if debut <= idx <= fin
+                           and locuteurs.get(idx) != apres.get(idx)]
+            if not changements:
+                continue
+            avant_n = _echanges.defauts(ch['text'], regle, locuteurs, debut, fin)
+            apres_n = _echanges.defauts(ch['text'], regle, apres, debut, fin)
+            if apres_n >= avant_n:
+                refuses += 1
+                continue
+            for idx, _avant, nouveau in changements:
+                if _corrections.corriger_phrase(
+                        conn, book_id, ch['index'], idx, nouveau,
+                        source='ia', note='passe echanges (casting)'):
+                    ecrits += 1
+            locuteurs.update(apres)
+    return {'appels': appels, 'ecrits': ecrits, 'refuses': refuses}
+
+
+
 async def _process_remaining_chapters(book_id: int, chapters: list, fiche_depart: list, premier_resultat: dict, premier_index: int, provider: str = "gemini", voix_figees: dict = None, regle: str = None) -> None:
     """
     Tache de fond : analyse les chapitres qui n'ont pas encore d'attribution
@@ -2047,6 +2293,10 @@ async def _process_remaining_chapters(book_id: int, chapters: list, fiche_depart
 
     conn = get_db()
     resultats_base = _charger_resultats_en_base(conn, book_id)
+    # La fiche de narration deja connue du livre (table `pov_narrateurs`,
+    # 14/12/2026) : le prompt du casting la lit, une ligne par chapitre.
+    from modules.pov import (enregistrer_narrateur, narrateurs_du_livre)
+    narrateurs = narrateurs_du_livre(conn, book_id)
     conn.close()
 
     # Un emplacement par chapitre, dans l'ordre du livre : rempli soit par la
@@ -2082,6 +2332,7 @@ async def _process_remaining_chapters(book_id: int, chapters: list, fiche_depart
             result = await voice_casting.analyze_chapter(
                 chapter["text"], fiche_personnages=fiche, provider=provider,
                 provider_repli=MOTEURS_DE_SECOURS, regle=regle,
+                narration=narrateurs.get(chapter["index"]),
             )
             fiche = result["personnages"]
             resultats[i] = result
@@ -2120,6 +2371,63 @@ async def _process_remaining_chapters(book_id: int, chapters: list, fiche_depart
                 "INSERT INTO voices (book_id, character_name, voice_id, pitch, rate, genre, line_count) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (book_id, nom, v["voice_id"], v["pitch"], v.get("rate", "+0%"), v.get("genre", "H"), v.get("line_count", 0))
             )
+
+        # LA « FICHE DE NARRATION » (14/12/2026) : qui raconte chaque chapitre ?
+        # Posee APRES la Passe 2 -- l'attribution est en base (aux numeros du
+        # livre) et les noms de `voices` sont definitifs. GRATUITE si le livre
+        # n'alterne pas : la mesure de `modules/pov.py` l'ecarte avant tout
+        # appel (un roman a un seul narrateur ne paie rien). Un chapitre deja
+        # designe (decision humaine, ou outil de l'atelier) n'est PAS reecrit.
+        try:
+            attributions = {
+                (ligne[0], ligne[1]): ligne[2] for ligne in conn.execute(
+                    "SELECT chapter_index, sentence_idx, speaker "
+                    "FROM speaker_attribution WHERE book_id = ?", (book_id,))
+            }
+            deja = narrateurs_du_livre(conn, book_id)
+            ligne_titre = conn.execute(
+                "SELECT title FROM books WHERE id = ?", (book_id,)).fetchone()
+            resultat = await voice_casting.analyser_narration(
+                chapters, attributions, list(consolidation["voix"].keys()),
+                titre_livre=(ligne_titre[0] if ligne_titre else "") or "",
+                provider=provider, regle=regle, deja=set(deja))
+            ecrits = 0
+            for index, designation in resultat["designations"].items():
+                if index in deja:
+                    continue
+                enregistrer_narrateur(conn, book_id, index,
+                                      designation["narrateur"], "ia",
+                                      designation.get("preuve") or "")
+                ecrits += 1
+            conn.commit()
+            if resultat["alterne"]:
+                print("Narration : %d chapitre(s) designe(s) (%d appel(s))"
+                      % (ecrits, resultat["appels"]))
+            else:
+                print("Narration : le livre n'alterne pas deux instances --"
+                      " passe non demandee (0 appel)")
+        except Exception as erreur_narration:
+            # Une passe de plus ne doit JAMAIS faire echouer un casting paye.
+            print("Narration non etablie (le casting reste valable) : %s"
+                  % str(erreur_narration)[:160])
+
+        # LA PASSE ECHANGES (15/12/2026) : les DIALOGUES relus comme des
+        # conversations. Elle ne coute QUE les echanges suspects (0 appel sur un
+        # chapitre sans defaut) et n'ecrit une relecture que si elle REDUIT le
+        # nombre de defauts mesures sur l'echange.
+        try:
+            bilan = await _passe_echanges_du_casting(conn, book_id, chapters,
+                                                     regle, provider)
+            if bilan['appels']:
+                print("Echanges : %d appel(s), %d phrase(s) corrigee(s), "
+                      "%d relecture(s) ecartee(s) (elle n'ameliorait rien)"
+                      % (bilan['appels'], bilan['ecrits'], bilan['refuses']))
+            else:
+                print("Echanges : aucun echange suspect -- passe non demandee"
+                      " (0 appel)")
+        except Exception as erreur_echanges:
+            print("Echanges non etablis (le casting reste valable) : %s"
+                  % str(erreur_echanges)[:160])
 
         # Cout reel mesure (session du 13/09/2026). Le fournisseur annonce
         # lui-meme ses tokens, y compris ceux de reflexion que l'estimation
@@ -2322,6 +2630,12 @@ async def start_casting(book_id: int, user_id: int, provider: str = "gemini"):
                     or _fiche_de_secours(conn, book_id)
                     or _fiche_de_la_saga(conn, book.get("saga"), user_id, book_id))
 
+    # La fiche de narration deja connue du livre (table `pov_narrateurs`,
+    # 14/12/2026) : si le livre a deja ses designations, le prompt du casting
+    # les lit (une ligne par chapitre). Sinon : dict vide, prompt inchange.
+    from modules.pov import narrateurs_du_livre
+    narrateurs = narrateurs_du_livre(conn, book_id)
+
     conn.execute(
         "UPDATE books SET multi_voice_enabled = 1, cast_status = 'processing' WHERE id = ?",
         (book_id,)
@@ -2375,6 +2689,7 @@ async def start_casting(book_id: int, user_id: int, provider: str = "gemini"):
         first_result = await voice_casting.analyze_chapter(
             premier["text"], fiche_personnages=fiche_depart, provider=provider,
             provider_repli=MOTEURS_DE_SECOURS, regle=_regle_du_livre(book),
+            narration=narrateurs.get(premier["index"]),
         )
     except Exception as e:
         # L'echec du premier chapitre ne doit pas laisser le livre bloque en
@@ -3141,6 +3456,92 @@ async def delete_bookmark(book_id: int, bookmark_id: int, user_id: int):
         (bookmark_id, book_id, user_id)
     )
     conn.commit()
+    conn.close()
+    return {"ok": True}
+
+# --- SIGNETS DE PRE-DEBUG (demande de Laurent, 12/12/2026) ---
+# Ses mots : « Les signets ne corrigent rien, ils servent juste a ce que je puisse
+# acceder plus rapidement aux soucis constates, puis on regarde ensemble ici. Pas
+# de correction alors que le lecteur est en route. » Cinq routes, donc, et AUCUNE
+# n'ecrit dans le casting : on marque en ecoutant, on classe a l'arret, et on
+# corrigera plus tard, par un autre chemin.
+
+@app.get("/api/signalements/motifs")
+async def get_motifs_signalement():
+    """Les categories de signet, telles que le module les definit.
+
+    La page ne recopie PAS la liste : elle la demande. Un libelle change dans
+    `modules/signalements.py` arrive donc a l'ecran sans retoucher `app.js`.
+    (Cette route est declaree AVANT `/api/signalements/{book_id}` : sinon
+    FastAPI tenterait de lire « motifs » comme un numero de livre.)
+    """
+    return memoire_signalements.libelles()
+
+@app.post("/api/signalements/{book_id}")
+async def add_signalement(book_id: int, user_id: int, data: SignalementData):
+    """Pose un signet. Un motif vide est NORMAL : c'est le geste du volant."""
+    conn = get_db()
+    livre = conn.execute("SELECT id FROM books WHERE id = ? AND user_id = ?",
+                         (book_id, user_id)).fetchone()
+    if not livre:
+        conn.close()
+        raise HTTPException(404, "Livre introuvable")
+    try:
+        identifiant, nouveau = memoire_signalements.enregistrer(
+            conn, user_id, book_id, data.chapter_index, data.sentence_idx,
+            motif=data.motif, texte=data.texte, voix=data.voix,
+            mot=data.mot, graphie=data.graphie, note=data.note)
+    except ValueError as erreur:
+        conn.close()
+        raise HTTPException(400, str(erreur))
+    conn.close()
+    return {"ok": True, "id": identifiant, "nouveau": nouveau}
+
+@app.get("/api/signalements/{book_id}")
+async def get_signalements(book_id: int, user_id: int, motif: str = None):
+    """Les signets d'un livre : les NON CLASSES d'abord, puis les plus recents.
+
+    `motif` est facultatif : absent, on rend tout (c'est ce que la liste
+    affiche) ; `motif=` (vide) ne rend que les signets pas encore classes.
+    """
+    conn = get_db()
+    signets = memoire_signalements.lister(conn, book_id, user_id, motif=motif)
+    statistiques = memoire_signalements.statistiques(conn, book_id, user_id)
+    conn.close()
+    return {"signalements": signets, "statistiques": statistiques}
+
+@app.put("/api/signalements/{book_id}/{identifiant}")
+async def classer_signalement(book_id: int, identifiant: int, user_id: int,
+                              data: SignalementClassement):
+    """Classe un signet (categorie, mot, graphie, note, statut). A l'ARRET."""
+    conn = get_db()
+    appartient = conn.execute(
+        "SELECT 1 FROM signalements WHERE id = ? AND book_id = ? AND user_id = ?",
+        (identifiant, book_id, user_id)).fetchone()
+    if not appartient:
+        conn.close()
+        raise HTTPException(404, "Signet introuvable")
+    try:
+        memoire_signalements.classer(
+            conn, identifiant, motif=data.motif, mot=data.mot,
+            graphie=data.graphie, note=data.note, statut=data.statut)
+    except ValueError as erreur:
+        conn.close()
+        raise HTTPException(400, str(erreur))
+    conn.close()
+    return {"ok": True}
+
+@app.delete("/api/signalements/{book_id}/{identifiant}")
+async def delete_signalement(book_id: int, identifiant: int, user_id: int):
+    """Retire un signet -- seulement les siens, et seulement sur ce livre."""
+    conn = get_db()
+    appartient = conn.execute(
+        "SELECT 1 FROM signalements WHERE id = ? AND book_id = ? AND user_id = ?",
+        (identifiant, book_id, user_id)).fetchone()
+    if not appartient:
+        conn.close()
+        raise HTTPException(404, "Signet introuvable")
+    memoire_signalements.supprimer(conn, identifiant, user_id=user_id)
     conn.close()
     return {"ok": True}
 

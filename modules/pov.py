@@ -29,6 +29,16 @@ auraient derive (lecon du decoupage des phrases, `modules/decoupage.py`).
 LE VRAI FILTRE, C'EST LE CASTING : on ne rapproche un nom que des personnages
 DEJA castes du livre (table `voices`, alias compris). Les noms lus dans le texte
 ne sont fiables qu'apres ce croisement.
+
+DEPUIS LE 14/12/2026 -- QUAND LE TITRE NE DIT RIEN : dans *Terrienne*, deux
+instances narratives alternent (Anne Collodi a la 1re personne, un NARRATEUR
+EXTERNE a la 3e personne), et les chapitres s'appellent « Chapitre N » : la
+regle du titre et de la premiere ligne n'a rien a se mettre sous la dent (pire :
+« Ferlendur », premier mot d'un chapitre, EST un personnage du casting). D'ou la
+table `pov_narrateurs` -- chapitre par chapitre, le nom d'un personnage du
+casting, ou `externe` (le narrateur du LIVRE, celui du menu). Elle est VIDE au
+depart, et une designation explicite l'emporte toujours sur les deux regles
+automatiques (`resoudre_chapitre`).
 """
 
 import re
@@ -392,29 +402,134 @@ def rapprocher(candidat, personnes):
     return trouves[0]
 
 
-def carte_du_livre(chemin, personnes):
+# ==============================================================
+# QUAND LE TITRE NE DIT PAS QUI RACONTE (table `pov_narrateurs`, 14/12/2026)
+# ==============================================================
+# Voir l'en-tete du module. Trois idees, et rien de plus :
+#   - `NARRATEUR_EXTERNE` : le mot qui designe « le narrateur du LIVRE » (celui
+#     du menu du bas) -- il ne correspond a AUCUN personnage du casting ;
+#   - `pov_narrateurs` : la table des designations, chapitre par chapitre. Elle
+#     est VIDE au depart, donc aucun livre ne change de comportement du seul fait
+#     de sa creation ;
+#   - `resoudre_chapitre` : LA regle, en un seul endroit -- designation explicite
+#     d'abord, puis le titre, puis la premiere ligne.
+
+NARRATEUR_EXTERNE = 'externe'
+
+
+def creer_table_narrateurs(conn):
+    """Cree la table des NARRATEURS de chapitre si elle n'existe pas (14/12/2026).
+
+    Elle vit ICI, avec la regle qui la lit, et non dans `main.py` : le serveur
+    (`init_db`) ET le script d'application (`test_voix/_appliquer_narrateur_par_
+    chapitre.py`) la creent par la MEME fonction -- une seule definition, donc
+    aucune derive possible (meme choix que `creer_table_surnoms`).
+
+    `narrateur` est le nom d'un personnage DU CASTING, ou `externe` (le narrateur
+    du livre). `preuve` garde la raison donnee par la passe IA ; `source` dit qui
+    a tranche (`ia` par defaut, `humain` quand Laurent a impose un chapitre).
+    La portee est le LIVRE (`book_id`) : les numeros de chapitre ne veulent rien
+    dire d'un tome a l'autre.
+    """
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS pov_narrateurs (
+            book_id        INTEGER NOT NULL,
+            chapter_index  INTEGER NOT NULL,
+            narrateur      TEXT NOT NULL,
+            source         TEXT DEFAULT 'ia',
+            preuve         TEXT DEFAULT '',
+            ajoute_le      TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (book_id, chapter_index)
+        )
+    """)
+
+
+def narrateurs_du_livre(conn, book_id):
+    """La table des designations d'un livre : {chapitre: {narrateur, source, preuve}}.
+
+    Tolérant par construction, comme `personnages_du_livre` : une base sans la
+    table (non migree, ou base de test) rend un dict VIDE -- donc la regle
+    d'avant, jamais une surprise.
+    """
+    try:
+        # Acces par POSITION (ligne[0]…) : la fonction sert le serveur, qui ouvre
+        # ses lignes en `sqlite3.Row`, ET les scripts de l'atelier, qui les
+        # ouvrent en tuples -- les deux marchent ainsi (bug attrape le 14/12/2026).
+        return {ligne[0]: {
+                    'narrateur': ligne[1],
+                    'source':    ligne[2] or '',
+                    'preuve':    ligne[3] or '',
+                }
+                for ligne in conn.execute(
+                    'SELECT chapter_index, narrateur, source, preuve '
+                    'FROM pov_narrateurs WHERE book_id = ?', (book_id,))}
+    except sqlite3.Error:
+        return {}
+
+
+def est_externe(nom):
+    """Ce nom designe-t-il le NARRATEUR EXTERNE (celui du livre) ?"""
+    return normaliser(nom or '') in ('EXTERNE', 'NARRATEUR EXTERNE',
+                                     'NARRATEUR_EXTERNE')
+
+
+def resoudre_chapitre(titre, texte, personnes, designation=None):
+    """Qui raconte CE chapitre ? -> {'source', 'candidat', 'personnage'}.
+
+    LA REGLE COMPLETE, en un seul endroit :
+      1. une DESIGNATION explicite (table `pov_narrateurs`, ou {'narrateur': …})
+         l'emporte TOUJOURS. Et `externe` ARRETE tout : meme si le premier mot du
+         chapitre est un nom du casting (« Ferlendur »), un chapitre designe
+         « externe » reste au narrateur du livre ;
+      2. sinon, la regle historique : le TITRE du chapitre, puis sa PREMIERE
+         LIGNE, rapproches du casting.
+    """
+    nom = ''
+    if isinstance(designation, dict):
+        nom = designation.get('narrateur') or ''
+    elif designation:
+        nom = str(designation)
+    if nom:
+        if est_externe(nom):
+            return {'source': 'table', 'candidat': None, 'personnage': None}
+        candidat = normaliser(nom)
+        return {'source': 'table', 'candidat': candidat,
+                'personnage': (rapprocher(candidat, personnes)
+                               if personnes else None)}
+    candidat, source = candidat_du_titre(titre)
+    if not candidat:
+        candidat, source = candidat_du_texte(texte)
+    personne = rapprocher(candidat, personnes) if (candidat and personnes) \
+        else None
+    return {'source': source if candidat else None, 'candidat': candidat,
+            'personnage': personne}
+
+
+def carte_du_livre(chemin, personnes, narrateurs=None):
     """Une ligne par chapitre : ce qu'on reconnait, et avec quel personnage.
 
     `personnes` peut etre vide (livre pas encore caste) : les candidats sont
     alors donnes SANS confirmation -- c'est ce que fait l'outil de controle de
     l'atelier, pour voir la matiere avant tout casting.
+
+    `narrateurs` (14/12/2026) : les DESIGNATIONS explicites du livre, telles que
+    `narrateurs_du_livre()` les rend -- `{chapitre: {'narrateur', 'source',
+    'preuve'}}`. Absent ou vide : la carte est exactement celle d'avant.
     """
+    narrateurs = narrateurs or {}
     lignes = []
     for chapitre in get_chapters(str(chemin)):
         titre = chapitre.get('title') or ''
         texte = chapitre.get('text') or ''
-        candidat, source = candidat_du_titre(titre)
-        if not candidat:
-            candidat, source = candidat_du_texte(texte)
-        personne = None
-        if candidat and personnes:
-            personne = rapprocher(candidat, personnes)
+        index = chapitre.get('index', len(lignes))
+        solution = resoudre_chapitre(titre, texte, personnes,
+                                     narrateurs.get(index))
         lignes.append({
-            'index':      chapitre.get('index', len(lignes)),
+            'index':      index,
             'titre':      titre,
-            'source':     source if candidat else None,
-            'candidat':   candidat,
-            'personnage': personne,
+            'source':     solution['source'],
+            'candidat':   solution['candidat'],
+            'personnage': solution['personnage'],
             'debut':      premiere_ligne(texte)[:60],
         })
     return lignes
@@ -474,3 +589,119 @@ def sans_voix_pour_api(lignes):
         sans_voix[str(ligne['index'])] = (personne['nom'] if personne
                                           else ligne['candidat'])
     return sans_voix
+
+
+# ==============================================================
+# LA « FICHE DE NARRATION » : la mesure, les extraits, le filtre (14/12/2026)
+# ==============================================================
+# De quoi demander a un LLM « qui raconte ce chapitre ? » SANS payer pour rien :
+#   - `mesure_premiere_personne` est GRATUITE et sert de FILTRE -- un livre qui
+#     n'alterne pas deux instances n'a pas besoin de la passe ;
+#   - `extraits_de_narration` construit ce qu'on envoie au modele (debut,
+#     milieu, fin du RECIT -- le dialogue est ecarte) ;
+#   - `enregistrer_narrateur` ecrit le verdict dans `pov_narrateurs`.
+# Une seule copie de la regle : elle sert le casting (`modules/voice_casting.py`,
+# la passe lancee apres la Passe 2) ET l'outil de l'atelier
+# (`test_voix/_PAYANT_narrateur_par_chapitre.py`).
+
+MOTIFS_PREMIERE_PERSONNE = (' je ', " j'", ' moi ', ' mon ', ' ma ', ' mes ')
+
+# Seuil MESURE le 14/12/2026 sur *Terrienne* : chapitres d'Anne 34,6 - 38,5 %,
+# les autres 0 - 4,5 % -- rien entre les deux. 20 % separe proprement.
+SEUIL_PREMIERE_PERSONNE = 20.0
+
+# Un chapitre de moins de 30 phrases de narration ne dit rien de la personne du
+# recit (page de garde, titre de partie, mentions legales) : il ne compte pas
+# dans le filtre -- sinon un titre de partie a 25 % ferait croire a une
+# alternance (mesure du 14/12/2026 sur *Terrienne*, chapitre 8 : 4 phrases).
+MIN_PHRASES_NARRATION = 30
+
+# Taille des extraits envoyes par chapitre (en caracteres).
+DEBUT_MAX = 800
+MILIEU_MAX = 600
+FIN_MAX = 500
+
+
+def phrases_de_narration(texte, chapitre, attribution, regle=None):
+    """Les phrases de NARRATION d'un chapitre (le dialogue est ecarte).
+
+    `attribution` : {(chapitre, numero): locuteur} -- la table
+    `speaker_attribution`. `regle` : la regle de decoupage DU LIVRE, celle qui
+    donne leurs numeros aux phrases attribuees (voir `main._regle_du_livre`).
+    Sans elle les numeros tombent a cote : *Terrienne* est en « dialogue +
+    recolle » (224 phrases au chapitre 25, contre 217 avec la regle d'origine --
+    mesure du 14/12/2026). Sans attribution (livre jamais caste), on garde
+    toutes les phrases.
+    """
+    from modules.decoupage import phrases as decouper
+    textes = decouper(texte or '', regle) if regle else decouper(texte or '')
+    gardees = [phrase for numero, phrase in enumerate(textes)
+               if attribution.get((chapitre, numero), 'narration') == 'narration']
+    return gardees or textes
+
+
+def mesure_premiere_personne(phrases):
+    """Part (%) des phrases qui portent un marqueur de 1re personne."""
+    if not phrases:
+        return 0.0
+    avec = sum(1 for phrase in phrases
+               if any(m in (' ' + phrase.lower() + ' ')
+                      for m in MOTIFS_PREMIERE_PERSONNE))
+    return 100.0 * avec / len(phrases)
+
+
+def _extrait(phrases, maximum):
+    """Les phrases recollees jusqu'a `maximum` caracteres."""
+    morceaux, longueur = [], 0
+    for phrase in phrases:
+        if longueur >= maximum:
+            break
+        morceaux.append(phrase)
+        longueur += len(phrase) + 1
+    return ' '.join(morceaux)[:maximum]
+
+
+def extraits_de_narration(phrases):
+    """(debut, milieu, fin) : trois moments du recit, pour voir la personne."""
+    if not phrases:
+        return '', '', ''
+    debut = _extrait(phrases[:6], DEBUT_MAX)
+    if len(phrases) > 12:
+        milieu = _extrait(phrases[len(phrases) // 2 - 2:len(phrases) // 2 + 3],
+                          MILIEU_MAX)
+        fin = _extrait(phrases[-4:], FIN_MAX)
+    else:
+        milieu, fin = '', ''
+    return debut, milieu, fin
+
+
+def alterne_narration(mesures):
+    """Le livre alterne-t-il VRAIMENT deux instances narratives ?
+
+    `mesures` : {chapitre: part %} (voir `mesure_premiere_personne`), pour les
+    seuls chapitres qui ont assez de narration. Il faut AU MOINS DEUX chapitres
+    de chaque famille : un chapitre isole ne fait pas une alternance.
+    """
+    hauts = [part for part in mesures.values()
+             if part >= SEUIL_PREMIERE_PERSONNE]
+    bas = [part for part in mesures.values()
+           if part < SEUIL_PREMIERE_PERSONNE]
+    return len(hauts) >= 2 and len(bas) >= 2
+
+
+def enregistrer_narrateur(conn, book_id, chapter_index, narrateur, source='ia',
+                          preuve=''):
+    """Ecrit (ou remplace) la designation d'UN chapitre dans `pov_narrateurs`.
+
+    NE COMMIT PAS : l'appelant decide (le casting ecrit toute sa passe d'un coup,
+    l'outil de l'atelier apres avoir fait sa copie datee).
+    """
+    if not narrateur:
+        raise ValueError('designation sans narrateur : rien a enregistrer')
+    creer_table_narrateurs(conn)
+    conn.execute(
+        'INSERT OR REPLACE INTO pov_narrateurs (book_id, chapter_index, '
+        'narrateur, source, preuve, ajoute_le) '
+        "VALUES (?, ?, ?, ?, ?, datetime('now'))",
+        (int(book_id), int(chapter_index), str(narrateur), source,
+         preuve or ''))

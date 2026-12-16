@@ -39,6 +39,20 @@ modules/majuscules.py
 modules/prononciation.py
 modules/silence.py
 
+# --- La MEMOIRE DES CORRECTIONS de locuteur (08/12/2026) : le journal de ce que
+#     l'oreille a tranche la ou aucune regle ne savait le faire (phrase, avant,
+#     apres, source, date), plus son test sur base jetable.
+modules/corrections.py
+test_voix/test_memoire_corrections.py
+# --- Les MORCEAUX DE PHRASE (08/12/2026) : une partie de phrase lue par
+#     quelqu'un d'autre (la queue « bouche ouverte » apres une incise), decidee
+#     par une IA ciblee ou par l'oreille, et lue comme une incise.
+modules/morceaux.py
+modules/signalements.py
+
+test_voix/test_morceaux.py
+
+
 # --- Les moteurs de voix (le coeur) ---
 modules/tts.py
 modules/voice_casting.py
@@ -178,6 +192,20 @@ test_voix/test_phrases_ecoute.js
 #     de 3 mentions du nom dans le chapitre). La table `pov_surnoms` est a la portee
 #     de la SAGA : une ligne sert les quinze tomes. Rien n'est ecrit sans validation.
 test_voix/_proposer_surnoms_pov.py
+
+# --- LE NARRATEUR DE CHAPITRE QUAND LE TITRE NE LE DIT PAS (14/12/2026, Terrienne) :
+#     Anne Collodi raconte ses chapitres a la 1re personne et un narrateur externe les
+#     autres -- mais les chapitres s'appellent « Chapitre N ». La table `pov_narrateurs`
+#     dit qui raconte (nom du casting, ou `externe` = le narrateur du livre) ; la passe
+#     IA pose la question a Gemini une fois par chapitre (PAYANT, 1,62 centime pour
+#     Terrienne) et le second script applique les verdicts. Aucun extrait de livre ici.
+test_voix/_PAYANT_narrateur_par_chapitre.py
+test_voix/_appliquer_narrateur_par_chapitre.py
+test_voix/_PAYANT_NARRATEUR_PAR_CHAPITRE.bat
+
+# --- MESURER UN RE-CAST (15/12/2026) : photo AVANT / photo APRES / comparatif
+#     (phrases qui changent de locuteur, voix changees, designations intactes).
+test_voix/_mesurer_recaste.py
 
 # --- LA VERIFICATION des surnoms (15/10/2026) : 29 surnoms ou titres descriptifs des
 #     tomes 10 a 15, avec pour chacun la proposition de POV, la MESURE dans le chapitre

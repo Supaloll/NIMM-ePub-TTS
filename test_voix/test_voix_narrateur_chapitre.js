@@ -74,6 +74,10 @@ function extraireFonction(nom) {
 }
 const codeAux = ['_voixDuNarrateur', '_povDuChapitre', '_fichePersonnage',
                  '_morceauxDeLaPhrase', '_vitesseDeFiche',
+                 // 16/12/2026 : le MODE DE LECTURE (voix multiples / lecteur unique).
+                 // `_voixDuNarrateur` la lit pour neutraliser « narrateur par
+                 // chapitre » quand le livre est en lecteur unique.
+                 '_estLecteurUnique',
                  // 15/10/2026 : QUI on change quand on change la voix d'une phrase
                  // (le panneau « Voir la voix », decision « ce que tu changes, c'est
                  // ce que tu entends »).
@@ -112,6 +116,10 @@ const api = new Function(
 // --- Le decor : un petit livre a plusieurs chapitres -----------------------
 const MENU = 'fr-FR-DeniseNeural';
 const LIVRE = {
+  // `multi_voice_enabled` : le MODE DE LECTURE du livre (16/12/2026). 1 = voix
+  // multiples -- c'est ce que le casting ecrit en base, donc le cas de tous les
+  // livres castes. Le mode lecteur unique est eprouve plus bas (section 10).
+  multi_voice_enabled: 1,
   voices: {
     'Bran_Stark':    { voice_id: 'qwen:BRAN', pitch: '+0Hz', rate: '+0%' },
     'Catelyn_Stark': { voice_id: 'qwen:CAT',  pitch: '+5Hz', rate: '+10%' },
@@ -214,6 +222,24 @@ egal('chapitre sans POV -> aucune cible (c est le narrateur du livre)',
 api.regler(LIVRE, 0, { 0: { nom: 'Bran_Stark' } }, false);
 egal('reglage eteint -> aucune cible non plus',
      api._cibleDeLaPhrase(0), null);
+
+console.log('');
+console.log('10) LECTEUR UNIQUE (16/12/2026) : une seule voix, meme reglage allume');
+// Le livre passe en mode « lecteur unique » (drapeau a 0) : tout est lu par la
+// voix du menu, MEME la narration d'un chapitre dont le personnage est reconnu.
+// Le reglage « narrateur par chapitre » n'est pas efface : il est ignore a la
+// lecture, et on le retrouve tel quel en revenant aux voix multiples.
+const LIVRE_UNIQUE = Object.assign({}, LIVRE, { multi_voice_enabled: 0 });
+api.regler(LIVRE_UNIQUE, 0, { 0: { nom: 'Bran_Stark', source: 'titre' } }, true);
+egal('narration -> la voix du menu', api._voiceForSentence(0).voice, MENU);
+egal('replique de Bran -> la MEME voix (une seule voix pour tout)',
+     api._voiceForSentence(1).voice, MENU);
+egal('sa vitesse aussi est celle du menu', api._voiceForSentence(1).rate, null);
+egal('le panneau vise la voix du lecteur, plus aucun personnage',
+     api._cibleDeLaPhrase(1), null);
+api.regler(LIVRE, 0, { 0: { nom: 'Bran_Stark' } }, true);
+egal('de retour en voix multiples : la narration redevient celle du personnage',
+     api._voiceForSentence(0).voice, 'qwen:BRAN');
 
 console.log('');
 if (echecs === 0) {

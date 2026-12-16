@@ -51,16 +51,33 @@ def verifier(nom, condition, detail=''):
 # --- Miroir EXACT de `_morceauxDeLaPhrase` (frontend/app.js) -----------------
 # Si l'un des deux change, ce test doit etre mis a jour : c'est lui qui garantit
 # que la page ne perd aucun caractere en coupant la phrase.
-def morceaux(texte, spans):
-    """Miroir de `_morceauxDeLaPhrase` : le texte reconstruit == le texte d'origine."""
-    if not spans:
+def morceaux(texte, spans, decides=None):
+    """Miroir de `_morceauxDeLaPhrase` : le texte reconstruit == le texte d'origine.
+
+    `spans` = incises de parole À APPLIQUER ([[debut, fin]]) ; `decides` =
+    morceaux décidés ([[debut, fin, locuteur]], ajoutés le 08/12/2026). Le
+    réglage « incises muettes » se traduit par une liste `spans` VIDE : les
+    seconds s'appliquent toujours, les premiers seulement s'ils sont donnés.
+    """
+    coupures = []
+    for m in (decides or []):
+        if m[2] != 'narration':
+            continue
+        coupures.append((m[0], m[1], False))
+    for s in (spans or []):
+        coupures.append((s[0], s[1], True))
+    if not coupures:
         return [{'text': texte, 'incise': False}]
+
+    coupures.sort()
     pieces = []
     debut = 0
-    for a, b in spans:
+    for a, b, incise in coupures:
+        if a < debut:
+            continue
         if a > debut:
             pieces.append({'text': texte[debut:a], 'incise': False})
-        pieces.append({'text': texte[a:b], 'incise': True})
+        pieces.append({'text': texte[a:b], 'incise': incise})
         debut = b
     if debut < len(texte):
         pieces.append({'text': texte[debut:], 'incise': False})
@@ -134,6 +151,28 @@ def main_test():
                 print('      PERDU phrase %d : %r' % (idx, attendu))
     verifier('%d phrase(s) avec incise reconstruites a l identique' % len(incises),
              perdus == 0, perdus)
+    print('')
+    print('3 bis) un MORCEAU DECIDE (la queue d incise confiee au narrateur)')
+    # Le cas de Laurent (08/12/2026) : l'incise est retiree, mais « bouche
+    # ouverte » doit etre lu par le NARRATEUR, pas par Virgil. C'est une
+    # decision enregistree (sentence_parts), pas une regle.
+    phrase_m = '\u2013\u00a0Aa arhh\u2026, fit Virgil, bouche ouverte.'
+    pieces = morceaux(phrase_m, [[10, 23]], [[24, 39, 'narration']])
+    verifier('la phrase est reconstruite a l identique',
+             ''.join(p['text'] for p in pieces) == phrase_m,
+             ''.join(p['text'] for p in pieces))
+    verifier('le morceau decide n est PAS une incise (il doit etre lu)',
+             [p['incise'] for p in pieces] == [False, True, False],
+             [p['incise'] for p in pieces])
+    verifier('le morceau decide est bien « bouche ouverte. »',
+             [p['text'] for p in pieces][2] == 'bouche ouverte.',
+             [p['text'] for p in pieces])
+    verifier('une decision d un AUTRE locuteur est ignoree',
+             len(morceaux(phrase_m, [], [[24, 39, 'Virgil']])) == 1)
+    verifier('sans decision, la phrase reste d un seul morceau',
+             len(morceaux(phrase_m, [], [])) == 1)
+
+
 
     print('')
     print('4) ce que la page enverrait, et ce que le serveur en ferait')
@@ -187,6 +226,16 @@ def main_test():
         cas.append({'texte': texte, 'spans': [[a, b] for a, b in _inc(texte)],
                     'narrateur': True})
     cas.append({'texte': '\u2014 Vraiment, dit-il.', 'spans': [], 'narrateur': False})
+    # Un MORCEAU DECIDE (08/12/2026) : la queue d'incise confiee au narrateur,
+    # ALORS QUE le livre est regle sur « incises muettes » -- ce n'est pas une
+    # incise qu'on tait, c'est du texte a lire par le narrateur.
+    cas.append({'texte': '\u2013\u00a0Aa arhh\u2026, fit Virgil, bouche ouverte.',
+                'spans': [[10, 23]], 'decides': [[24, 39, 'narration']],
+                'narrateur': False})
+    # Le meme, avec les incises LUES : les deux sources se cumulent.
+    cas.append({'texte': '\u2013\u00a0Aa arhh\u2026, fit Virgil, bouche ouverte.',
+                'spans': [[10, 23]], 'decides': [[24, 39, 'narration']],
+                'narrateur': True})
     verifier('les cas de test portent bien des incises',
              all(c['spans'] or not c['narrateur'] for c in cas))
 
@@ -212,8 +261,12 @@ def main_test():
             ecarts = 0
             perdus_js = 0
             for cas_i, obtenu in zip(cas, js):
-                if cas_i['narrateur']:
-                    attendus = morceaux(cas_i['texte'], cas_i['spans'])
+                if cas_i['narrateur'] or cas_i.get('decides'):
+                    # Réglage « muettes » = aucune incise à appliquer : c'est
+                    # exactement ce que fait la page (`_incisesNarrateur`).
+                    attendus = morceaux(cas_i['texte'],
+                                        cas_i['spans'] if cas_i['narrateur'] else [],
+                                        cas_i.get('decides'))
                 else:
                     attendus = [{'text': cas_i['texte'], 'incise': False}]
                 py = [(m['text'], bool(m['incise'])) for m in attendus]

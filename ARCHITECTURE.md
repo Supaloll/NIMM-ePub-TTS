@@ -68,6 +68,7 @@ tâches à faire vivent dans `BACKLOG.md`, pas ici. Pour s'y retrouver :
 - **🎙️ Les voix : les pools et les notes d'écoute**
   - Voix du narrateur : par livre, sans héritage entre livres (20/09/2026)
   - 🎭 Le narrateur d'un chapitre est le personnage qui raconte (15/10/2026)
+  - 🎧 Le mode de lecture : voix multiples ou lecteur unique (16/12/2026)
   - 🔊 Banque de voix (session du 08/09/2026 — pool élargi aux Kokoro)
   - 🔼 Règle des paliers d'étoiles — session du 15/09/2026
   - 🎭 Les voix à rôle réservé passent en dernier — 21/11/2026
@@ -123,7 +124,11 @@ nimm-epub/
 │   ├── voice_casting.py   — Casting IA : analyse, fiche de personnages, attribution des voix
 │   ├── nombres.py         — Les NOMBRES en lettres avant le moteur (« à 180 degrés », 03/10/2026)
 │   ├── diagnostic.py      — Trace d'une phrase à CHAQUE étape du traitement (mode NIMM_DIAGNOSTIC, 03/10/2026)
-│   ├── pov.py             — La carte des POV : QUI raconte chaque chapitre, règle écrite UNE SEULE FOIS (15/10/2026)
+│   ├── pov.py             — La carte des POV : QUI raconte chaque chapitre, règle écrite UNE SEULE FOIS (15/10/2026) + les désignations explicites (table pov_narrateurs, 14/12/2026)
+│   ├── corrections.py     — Le JOURNAL des corrections de locuteur (phrase, avant, après, source, date) : la mémoire des écoutes (08/12/2026)
+│   ├── morceaux.py        — Les MORCEAUX de phrase dits par un AUTRE locuteur (la queue « bouche ouverte »), journal (08/12/2026)
+│   ├── signalements.py    — Les SIGNALEMENTS d'écoute : un signet posé sur une phrase pendant la lecture, avec son motif (12/12/2026)
+
 │   └── config.py          — Clés API (data/config.json, hors Git)
 ├── kyutai_service/        — Moteur de voix Kyutai, lancé À PART (Python 3.12 + PyTorch)
 │   ├── servir_kyutai.py   — Service HTTP local (127.0.0.1:8082)
@@ -386,6 +391,65 @@ PRIMARY KEY (book_id, chapter_index, sentence_idx)
 `app.js` — correspondance directe, aucune conversion nécessaire à la
 lecture.
 
+**corrections_locuteur** (nouvelle, 08/12/2026) — le JOURNAL des corrections de
+locuteur, c'est-à-dire ce que l'oreille a tranché là où aucune règle ne savait
+le faire :
+```
+corrections_locuteur (id, book_id, chapter_index, sentence_idx, texte,
+                      avant, apres, source, note, date)
+```
+`avant` / `apres` portent la décision, `source` dit d'où elle vient (`humain`,
+`ia` pour une passe ciblée, `regle`), et `texte` garde la PHRASE elle-même :
+sans elle, une correction deviendrait inutilisable dès qu'un re-découpage
+déplace les numéros (leçon du 18/09/2026). C'est un **journal, pas un état** :
+on ajoute, on n'écrase jamais — deux corrections successives de la même phrase
+laissent deux lignes, et c'est cette chaîne qui raconte l'histoire (« l'IA disait
+X, Laurent a dit Y »). **Le lecteur ne la lit pas** : `speaker_attribution` reste
+la référence de la lecture ; une correction s'écrit dans les deux, via
+`modules/corrections.py` (`corriger_phrase`), qui remet aussi à jour
+`voices.line_count`. Outil qui s'en sert : `test_voix/_corriger_locuteur.py`
+(lanceur `CORRIGER_UN_MORCEAU.bat`) ; test sur base jetable :
+`test_voix/test_memoire_corrections.py`. La table est créée au démarrage par
+`init_db()` (`memoire_corrections.assurer_table`), et par le module lui-même au
+premier usage (idempotent).
+
+**sentence_parts** (nouvelle, 08/12/2026) — les MORCEAUX de phrase : la partie
+d'une phrase qui doit être **lue par quelqu'un d'autre** que son locuteur
+principal :
+```
+sentence_parts (id, book_id, chapter_index, sentence_idx, debut, fin,
+                locuteur, texte, source, note, date)
+```
+`debut` / `fin` sont des **positions dans la phrase** (comme les incises), et
+`locuteur` dit qui doit lire ce morceau (`narration` en général). Le cas type est
+la **queue d'incise** : `– Aa arhh…, fit Virgil, bouche ouverte.` — l'incise est
+retirée par `modules/incises.py`, mais « bouche ouverte » reste, et **aucune
+règle ne peut trancher** qu'il s'agit de récit (« pas ça » est prononcé, « bouche
+ouverte » est raconté : même forme). D'où une décision **par morceau**, écrite
+par une IA ciblée (`source = 'ia'`) ou par l'oreille (`humain`).
+Comme `corrections_locuteur`, c'est un **journal** : on ajoute, on n'écrase
+jamais, et la lecture prend la **dernière** décision de chaque intervalle ;
+`oublier()` n'efface rien, il écrit une décision « annulé » qui n'est jamais lue
+(le morceau revient au locuteur de la phrase). `texte` garde la **phrase
+entière**, à laquelle les positions se rapportent : le morceau reste
+reconnaissable après un re-découpage. **La lecture n'a aucune mécanique nouvelle à
+apprendre** : le lecteur découpe déjà une phrase aux positions reçues et confie
+le morceau au narrateur (réglage « incises lues par le narrateur ») — ce sont les
+mêmes positions. Module : `modules/morceaux.py` ; test sur base jetable :
+`test_voix/test_morceaux.py` ; créée par `init_db()`.
+
+**Ce que la lecture en fait** (08/12/2026) : la page demande les décisions du
+chapitre au point d'entrée **`GET /api/books/{id}/chapter/{n}/morceaux`** (contrat
+séparé de celui des incises, qui ne bouge pas), le charge **toujours** — quel que
+soit le réglage « incises » — et coupe la phrase aux positions reçues dans
+`_morceauxDeLaPhrase` : le morceau part chez le **narrateur**, le reste chez le
+personnage. Les deux sources (incises décidées + incises de parole) sont
+**cumulées**, triées, et tout intervalle qui se recouperait est ignoré (garde-fou
+repris de `modules/incises.py`). Si le point d'entrée ne répond pas, ou si le
+livre n'a aucune décision, la page retombe **exactement** sur la lecture d'avant.
+Vérifié par parité Python/JavaScript (`_test_morceaux_incises.py`, 24 cas, aucun
+caractère perdu).
+
 ---
 
 ### Profils familiaux (multi-utilisateurs) — main.py + index.html + app.js + styles.css
@@ -476,7 +540,7 @@ structure.
 - **trois fichiers, aucun framework** : `index.html`, `app.js` (HTML/CSS/JS
   vanilla) et `styles.css`, servis par `main.py`
   (`app.mount("/static", StaticFiles(directory=FRONTEND_DIR))`) ; la feuille porte
-  la version de cache `?v=20261021-1`, **une seule valeur** pour toute la page ;
+  la version de cache `?v=20261216-1`, **une seule valeur** pour toute la page ;
 - **service worker** : `frontend/sw.js` — sans lui, rien ne s'installe ;
 - **PWA** : `frontend/manifest.json` (`id` et `start_url` `/`,
   `display: standalone`, `orientation: portrait`, thème `#0d0d0d`) et **un fichier
@@ -3939,6 +4003,169 @@ voix pour la même personne, en travers de la règle « une seule voix ». La r�
 qui ne se devinent ni par le titre ni par la première ligne — elle se reliera au casting par la
 mécanique des alias (`character_aliases`, sujet « 🧩 Regroupement des alias » plus haut).
 
+### 🎭 Quand le titre ne dit pas qui raconte — la table `pov_narrateurs` (14/12/2026)
+
+**Aujourd'hui — l'état actuel en clair** : le réglage « 📖 Narrateur : par chapitre »
+savait déjà confier la narration d'un chapitre à un personnage, mais **seulement quand
+le titre (ou la première ligne) porte son nom** — le cas du *Trône de Fer*. Sur
+*Terrienne*, les chapitres s'appellent « **Chapitre N** » : la règle ne trouvait rien,
+et pire, elle prenait le **premier mot** du chapitre 22 (« Ferlendur », un personnage du
+casting) pour son narrateur. Le livre alterne pourtant **deux instances narratives** :
+**Anne Collodi** à la 1ʳᵉ personne (8 chapitres) et un **narrateur externe** à la 3ᵉ
+personne (16 chapitres).
+
+- **une table de désignation** : `pov_narrateurs` (`book_id`, `chapter_index`,
+  `narrateur`, `source`, `preuve`, `ajoute_le`) — chapitre par chapitre, le nom d'un
+  personnage **du casting**, ou **`externe`** = le narrateur du **livre** (celui du menu
+  du bas). Sa définition vit dans `modules/pov.py` (`creer_table_narrateurs`), appelée
+  par `init_db()` **et** par le script d'application : une seule définition. Elle est
+  **vide au départ** : aucun livre ne change de comportement du seul fait de sa
+  création ;
+- **la règle, en un seul endroit** : `resoudre_chapitre(titre, texte, personnes,
+  designation)` (`modules/pov.py`) — une **désignation explicite l'emporte toujours**,
+  et `externe` **arrête** les deux règles automatiques (le piège « Ferlendur ») ; sinon
+  la règle d'avant (titre, puis première ligne). `carte_du_livre(chemin, personnes,
+  narrateurs)` n'est plus qu'une boucle sur les chapitres ; `carte_pour_api` n'a **pas
+  changé** : un chapitre désigné `externe` n'entre pas dans la carte, donc il garde la
+  voix du menu — **aucune ligne du lecteur (`app.js`) n'a été touchée** ;
+- **la route** `GET /api/books/{id}/pov` lit la table (`narrateurs_du_livre`) et la
+  passe à `carte_du_livre` ; elle tolère une base sans la table (dict vide → la règle
+  d'avant) ;
+- **les deux outils** (atelier `test_voix/`) : `_PAYANT_narrateur_par_chapitre.py`
+  (double-clic `_PAYANT_NARRATEUR_PAR_CHAPITRE.bat`) pose **une question par chapitre**
+  à Gemini — « raconté par un personnage, ou par un narrateur externe ? » — et écrit ses
+  réponses dans `narrateur_par_chapitre_<Titre>_<date>.json`, **sans toucher la base** ;
+  `_appliquer_narrateur_par_chapitre.py` écrit la table (simulation par défaut, copie
+  datée de la base avant, `--impose <chapitre>=<valeur>` pour une décision humaine) ;
+**Le même jour, la fiche est produite AUTOMATIQUEMENT par le casting** (demande de
+Laurent : « donner au LLM le moyen de raisonner sur la structure de la narration ») :
+
+- **la passe** `analyser_narration(chapitres, attributions, noms, titre_livre, provider,
+  regle)` (`modules/voice_casting.py`) est lancée **après la Passe 2** (l'attribution est
+  en base, les noms sont définitifs). Elle est appelée par `_process_remaining_chapters`
+  (`main.py`) dans un **try/except** : une passe de plus ne fait **jamais** échouer un
+  casting payé. Le résultat est écrit par `pov.enregistrer_narrateur` (`source = 'ia'`) ;
+  **un chapitre déjà désigné n'est jamais réécrit** (la décision humaine du 14/12 sur le
+  chapitre 25 survit à un re-cast) ;
+- **le filtre gratuit** : `mesure_premiere_personne` + `alterne_narration`
+  (`modules/pov.py`) — la passe n'est demandée que si le livre a au moins **deux
+  chapitres** de chaque famille (≥ 20 % de 1re personne / < 20 % ; les chapitres de moins
+  de 30 phrases de narration sont ignorés). Mesure du 14/12/2026 **en simulation** (appel
+  IA remplacé par un faux) : *Terrienne* → **alterne**, **23 appels** (les 23 chapitres
+  examinés), prompt moyen **2 200 caractères** ; *Le Trône de Fer* (38 chapitres) →
+  **0 appel** — un roman à un seul narrateur ne paie **rien**. Un filtre sur le texte
+  **brut** (sans attribution) a été essayé et **écarté** : il déclenchait à tort sur
+  Monte-Cristo, 22/11/63 et les *Dialogues désaccordés*, où le « je » des dialogues compte ;
+- **le prompt du casting lit la fiche** : `_build_prompt(fiche, sentences, narration=None)`
+  ajoute **une ligne** — « NARRATION DE CE CHAPITRE : le narrateur est le personnage « X »
+  (le récit est raconté de son point de vue) » ou « le narrateur n'est pas un personnage
+  (narrateur externe) » — plus une **consigne 11** qui interdit de changer le format (la
+  narration reste « narration »). **Sans désignation, le prompt est exactement celui
+  d'avant**. Un livre neuf n'a pas encore sa fiche au moment de la Passe 1 : la ligne sert
+  donc au **re-cast** (et à *Terrienne*, qui a ses 24 désignations) ;
+- **l'estimation du coût** (`estimate_cast_cost`) compte prudemment **un appel de plus par
+  chapitre** (`narration_calls`, `NARRATION_PROMPT_CHARS = 2 200`, `NARRATION_OUT_TOKENS =
+  80`) : on annonce au plus, jamais au moins ;
+- **une seule copie de la règle** : `phrases_de_narration`, `mesure_premiere_personne`,
+  `extraits_de_narration`, `alterne_narration`, `enregistrer_narrateur` vivent dans
+  `modules/pov.py` ; la consigne et le prompt dans `modules/voice_casting.py`. L'outil de
+  l'atelier `_PAYANT_narrateur_par_chapitre.py` **les importe** (sa copie a été retirée le
+  14/12/2026) et `_appliquer_narrateur_par_chapitre.py` écrit par `enregistrer_narrateur` ;
+- **ce qui n'est PAS mesuré** : l'effet de la ligne sur la **qualité** de l'attribution n'a
+  pas été éprouvé (il faudrait un re-cast de *Terrienne*, ≈ 26 centimes) — c'est une
+  **hypothèse**, pas un acquis.
+
+- **mesure du 14/12/2026, sur *Terrienne*** : **34 chapitres, 1 appel chacun, 1,62
+  centime** ; **8 chapitres « Anne Collodi »**, **16 « externe »** (dont l'épilogue),
+  **10 « incertain »** (titres de parties, remerciements, bio, table des matières,
+  mentions légales) **non écrits** ; **23 accords sur 24** avec une **mesure gratuite**
+  en regard (part des phrases de narration portant « je / j' / moi / mon / ma / mes » :
+  **34,6 – 38,5 %** dans les chapitres d'Anne, **0 – 4,5 %** dans les autres) ;
+- **le seul désaccord, expliqué** : le **chapitre 25** (« Le Saut de l'ange ») est
+  **mixte** — narration à la 3ᵉ personne, puis le **journal d'Anne** (« Je suis amoureuse
+  de Bran… »). L'IA y a vu la 1ʳᵉ personne ; la mesure non, parce que ces phrases sont
+  **déjà attribuées à Anne Collodi** dans `speaker_attribution` (11 phrases, 213 à 223,
+  sous la règle « dialogue + recollé ») → **le chapitre est désigné `externe` à la main**
+  (`source = humain`), et **rien n'était à corriger** dans l'attribution ;
+- **le piège du 14/12/2026, à retenir** : les numéros de phrases de
+  `speaker_attribution` se comptent avec la **règle de découpage DU LIVRE**
+  (`decoupe_dialogue` + `decoupe_recolle`). *Terrienne* est en « dialogue + recollé » :
+  **224 phrases** au chapitre 25, contre **217** avec la règle d'origine — de quoi lire
+  les locuteurs **7 phrases à côté** (et croire à tort que deux phrases du journal
+  d'Anne étaient données à Bran) ;
+- **les tests** : `test_voix/test_pov_carte.py` passe de **36 à 60 contrôles** (la
+  désignation « externe » arrête la règle ; un nom du casting est retrouvé ; un nom
+  absent ne trouve rien ; une base sans la table ne plante pas ; un chapitre `externe`
+  n'entre pas dans la carte de la page ; la mesure, les extraits et le filtre
+  d'alternance ; l'écriture d'une désignation ; et le **prompt du casting** : inchangé
+  sans fiche, il **dit** qui raconte avec) ;
+- **l'outil de contrôle de l'atelier** `_voir_pov_chapitres.py` lit désormais la table
+  (`narrateurs_du_livre`) : sur *Terrienne*, il affiche `ANNE COLLODI (8)` et
+  « designes 24 » ;
+- **ce qui reste** : **l'écoute** (choisir la voix du Narrateur externe dans le menu —
+  aujourd'hui, c'est **la voix d'Anne** —, puis allumer « Narrateur : par chapitre »),
+  et **les autres livres** : la passe n'a été lancée que sur *Terrienne* (demande de
+  Laurent, 14/12/2026).
+
+### 🎧 Le mode de lecture : voix multiples ou lecteur unique — 16/12/2026
+
+**Aujourd'hui — l'état actuel en clair** : un livre **déjà casté** peut se lire de
+**deux** façons, sans rien refaire ni repayer. **Voix multiples** (`1`) : chaque
+personnage est lu par SA voix, comme avant. **Lecteur unique** (`0`) : **une seule
+voix** pour tout le livre — la narration ET les répliques —, celle du **narrateur**
+(le menu du bas). Demande de Laurent : « ça me permettra de tester les qualités des
+voix sur du long terme ».
+
+- **le drapeau du livre** : `books.multi_voice_enabled` devient le **MODE DE
+  LECTURE** (`1` = voix multiples, `0` = lecteur unique) ; il est déjà mis à `1`
+  par le casting. `cast_status` reste le marqueur « **casté ou non** » — ne pas
+  confondre les deux. Un livre **jamais casté** a le drapeau à `0` : là il n'y a
+  rien d'autre à lire que le narrateur, et la lecture est exactement celle d'avant ;
+- **la route** (`main.py`) : `PUT /api/books/{id}/multi_voice`, même forme que
+  `narrateur_par_chapitre` (`{ "actif": true|false }`). Elle n'écrit **QUE** ce
+  drapeau, et **refuse** (400) de passer en voix multiples un livre qui n'est pas
+  casté (`cast_status != 'done'`) ;
+- **ce que ça ne touche PAS** : ni `speaker_attribution`, ni `voices`, ni
+  `cast_fiche`, ni `pov_narrateurs`. On rebascule en voix multiples sans rien
+  refaire ; les audios déjà synthétisés restent dans le cache (chacun porte sa
+  voix) — seul change ce qui est **demandé** au moteur ;
+- **la règle, une seule** (`frontend/app.js`) : `_estLecteurUnique()` lit le
+  drapeau. Elle est lue par la **lecture** (`_voiceForSentence` → la voix du
+  narrateur pour toute phrase) et par « **qui lit cette phrase** »
+  (`_cibleDeLaPhrase`, `_voixDePhrase`, `_openVoicePanel`) : ce que Laurent change
+  dans le panneau d'une phrase reste ce qu'il entend ;
+- **« narrateur par chapitre » est NEUTRALISÉ à la lecture** en lecteur unique
+  (`_voixDuNarrateur`, `_povDuChapitre`) : « lecteur unique » veut dire **une voix
+  pour tout**, y compris la narration. Le réglage en base **n'est pas modifié** —
+  on le retrouve tel quel en revenant aux voix multiples. Son bouton est alors
+  affiché « 📖 Narrateur : unique » et **grisé** (`_majBoutonNarrateurChapitre`) ;
+- **le bouton du mode** (barre du lecteur, `#multivoice-bascule`) : `🎭 Voix
+  multiples` — la **flèche** (`#multivoice-btn`) — `📖 Lecteur unique`. La flèche
+  pointe vers le côté **actif** (`→` en lecteur unique, `←` en voix multiples) et le
+  **clic bascule** (`_basculerModeLecture`, le `PUT`), jamais la fenêtre du casting.
+  « Voix multiples » est **grisé** tant que le livre n'est pas casté (on voit d'un
+  coup d'œil s'il l'est) ; la flèche lance alors le casting, comme avant. En cours
+  de casting (`🎭 3/34`) et en erreur, les deux libellés s'effacent
+  (`#multivoice-bascule.seul`) et le bouton reprend son texte d'avant. Un
+  changement relance la lecture en cours (`_stopTTS` / `_startTTS`), comme le
+  bouton « Incises » ;
+- **le chemin vers le casting** : un livre casté n'ouvre plus la fenêtre du casting
+  par le bouton 🎭 — un **bouton dédié** `🎭 Casting…` (`#cast-open-btn`, visible
+  seulement pour un livre casté) l'ouvre (`_openCastModal(true)`), et la porte
+  « Ouvrir dans le casting » du panneau d'une phrase existe toujours ;
+- **les tests** : `test_voix/test_lecteur_unique.js` (**46 contrôles** — la règle,
+  la playlist entière au narrateur, le POV neutralisé, le bouton et son câblage) et
+  `test_voix/test_lecteur_unique.py` (la route sur une base **jetable** : le
+  drapeau bascule, le livre reste casté, le casting est identique avant/après, le
+  livre non casté est refusé en voix multiples). Deux décors de tests existants
+  connaissaient le livre sans ce drapeau (`test_voix_narrateur_chapitre.js`,
+  `test_vitesse_personnage.js`) : ils déclarent maintenant `multi_voice_enabled: 1`
+  et extraient `_estLecteurUnique` ;
+- **sauvegardes** avant modification : `main.py`, `frontend/app.js`,
+  `frontend/index.html`, `frontend/styles.css`, `BACKLOG.md`, en
+  `.bak_avant_lecteur_unique_20261216` ; version de cache `?v=` montée à
+  **20261216-1** dans `frontend/index.html`.
+
 ### 🔊 Banque de voix (session du 08/09/2026 — pool élargi aux Kokoro)
 Le pool d'attribution automatique était limité aux voix Edge TTS françaises
 (et à quelques voix Piper). Depuis la session du 08/09/2026, les pools
@@ -4029,13 +4256,14 @@ qu'aux appels qui ne passent pas par `main.py` (tests).
   le bouton « Filtres » de l'en-tête, replié par défaut sur téléphone) ; ses
   deux symboles sont écrits en **entités HTML** (`&#x2640;&#xFE0F;`,
   `&#x2642;&#xFE0F;`) pour ne pas dépendre de l'encodage du fichier ;
-- **la règle de style de la barre du lecteur porte SEPT boutons**
+- **la règle de style de la barre du lecteur porte HUIT boutons**
   (`frontend/styles.css`) : « 🎭 Voix multiples », « 🎧 Écouter les voix »,
-  « 🔖 Onglets », « 👀 Lecture Rapide », « 🧹 Vider le cache », « Incises » et
+  « 🔖 Onglets », « 👀 Lecture Rapide », « 🧹 Vider le cache », « Incises »,
   **« 📖 Narrateur : unique / 🎭 Narrateur : par chapitre »**
-  (`#narrateur-chapitre-btn`, arrivé le 15/10/2026) — elle en portait **trois**
-  le 20/09/2026, et **tout nouveau bouton de cette barre la rejoint** (c'est la
-  leçon du jour, elle a déjà servi **trois** fois) ;
+  (`#narrateur-chapitre-btn`, arrivé le 15/10/2026) et **« 🎭 Casting… »**
+  (`#cast-open-btn`, arrivé le 16/12/2026 avec le mode de lecture) — elle en
+  portait **trois** le 20/09/2026, et **tout nouveau bouton de cette barre la
+  rejoint** (c'est la leçon du jour, elle a déjà servi **trois** fois) ;
 - **le bouton du cache** : `_libelleBoutonCache()` compose « 🧹 Vider le cache
   (604 Mo) » (`_formatOctets`, **virgule française**, jamais « undefined »), ses
   deux routes sont `GET /api/cache_audio` et `POST /api/cache_audio/vider`
@@ -5590,6 +5818,64 @@ sa **racine** (jamais de chaîne A → B → C) ; les alias déjà rattachés à
 source **suivent le mouvement**. Vérifié par aller-retour sur le Tome 4
 (« Edmond Dantès » → « Monte-Cristo » : 9ᵉ alias créé, voix inchangée, puis
 détachement = retour à 8 alias).
+
+---
+
+## 📌 Les signets de pré-débug (12/12/2026)
+
+Demande de Laurent, mot pour mot : « ce qui me manque, c'est de pouvoir, quand je
+suis en train d'écouter, tagger les phrases problématiques […] un système de
+signet avec le problème décrit. » Et sa règle, qui commande toute la conception :
+« Les signets ne corrigent rien […] **Pas de correction alors que le lecteur est
+en route**. »
+
+**Ce que c'est.** Un outil de PRÉ-DÉBUG : on marque en écoutant, on classe à
+l'arrêt, on corrige plus tard — par un autre chemin. La lecture, le casting et
+les incises ne changent pas d'une ligne.
+
+**Deux gestes, deux endroits.**
+- **Dans le lecteur**, la barre du bas gagne un **huitième** bouton, `🔖`
+  (`#signaler-btn`). Un appui = un signet **sans catégorie**, avec le chapitre,
+  le numéro de phrase, **le texte de la phrase** et **la voix employée** (sans
+  elle, un souffle n'est pas reproductible). La barre passe de sept à huit
+  commandes : c'est assumé, Laurent écoute **au volant** et un menu à ouvrir
+  serait un geste de trop.
+- **Dans la liste** (tiroir du menu → `📌 Signets`, panneau
+  `#signalements-panel`), **à l'arrêt** : chaque signet non classé reçoit sa
+  catégorie d'un appui, une remarque libre, et un appui sur son texte ramène à la
+  phrase. Les **non classés sont rendus en premier**.
+
+**Où ça vit.** `modules/signalements.py` (neuf) porte la table **et** les
+catégories : une seule définition, `MOTIFS`, que la page ne recopie jamais (elle
+demande `GET /api/signalements/motifs`). Les onze catégories : les trois de
+Laurent (`locuteur`, `prononciation`, `parasite`) et huit autres, **chacune avec
+un défaut réel derrière** (fin de réplique, nombre, débit, couture, saut, texte,
+voix qui ne colle pas, autre). `main.py` crée la table au démarrage et expose
+cinq routes : `GET /motifs` (déclarée **avant** `/{book_id}`, sinon FastAPI lit
+« motifs » comme un numéro de livre), `POST`, `GET` (non classés d'abord), `PUT`
+(classer), `DELETE`. Toutes vérifient que le livre et le signet appartiennent au
+profil.
+
+**La table** (état, pas journal) : `signalements (id, user_id, book_id,
+chapter_index, sentence_idx, texte, voix, motif, mot, graphie, note, statut,
+date, modifie)`. `motif` vide = « pas encore classé » : c'est la trace du geste du
+volant, pas une erreur. `mot` et `graphie` sont **prêts** pour l'étape 3 (la
+prononciation par livre) mais la page écrit aujourd'hui dans `note`, pour ne pas
+alourdir l'écran.
+
+**Comment on vérifie.** `test_voix/test_signalements.py` (base jetable) : refus
+d'un motif inconnu, un seul appui = un seul signet, étanchéité entre profils,
+non classés d'abord — et surtout **la preuve qu'un signet ne touche ni
+`speaker_attribution`, ni `corrections_locuteur`, ni `sentence_parts`**.
+`test_voix/test_signalements.js` : le bouton est bien dans la barre de lecture, et
+la pose n'appelle ni `loadChapter`, ni le curseur, ni la synthèse, ni le casting.
+`_verif_routes_signalements.py` : les cinq routes de bout en bout sur la vraie
+base, sans laisser une ligne.
+
+**Ce qui reste** : l'étape 2 (corriger depuis la liste : locuteur →
+`modules/corrections.py`, fin de réplique → `modules/morceaux.py`) et l'étape 3
+(prononciation par livre, appliquée dans `synthesize_qwen` — où la table de
+`modules/prononciation.py` n'arrive **pas** aujourd'hui).
 
 ---
 
